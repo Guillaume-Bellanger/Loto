@@ -150,4 +150,29 @@ describe("vente rejouée depuis la file hors ligne", () => {
       await admin.query("delete from public.formules_cartons where id = $1", [formule]);
     }
   });
+
+  it("dix envois simultanés de la même vente de buvette ne décomptent le stock qu'une fois", async () => {
+    const produit = (
+      await admin.query("insert into public.produits (evenement_id, nom, prix_cents, stock) values ($1, 'Coca test', 150, 50) returning id", [ids.ev])
+    ).rows[0].id as string;
+    const clientId = crypto.randomUUID();
+    const clients = await Promise.all(Array.from({ length: 10 }, connecter));
+    try {
+      await Promise.all(
+        clients.map(async (c) => {
+          await commeUtilisateur(c, ids.b2);
+          await c.query("select public.enregistrer_vente($1, 'buvette', 'cb', $2::jsonb)", [
+            clientId,
+            JSON.stringify([{ produit_id: produit, quantite: 3 }]),
+          ]);
+          await c.query("commit");
+        }),
+      );
+      const { rows } = await admin.query("select stock from public.produits where id = $1", [produit]);
+      expect(rows[0].stock).toBe(47);
+    } finally {
+      await Promise.all(clients.map((c) => c.end()));
+      await admin.query("delete from public.ventes where client_id = $1", [clientId]);
+    }
+  });
 });

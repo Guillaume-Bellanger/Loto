@@ -159,14 +159,14 @@ isOneToOne: false
                   ]
                 },"lignes_vente": {
                   Row: {
-                    "formule_id": string | null,"id": string,"libelle": string,"nb_cartons": number,"prix_unitaire_cents": number,"quantite": number,"vente_id": string
+                    "formule_id": string | null,"id": string,"libelle": string,"nb_cartons": number,"prix_unitaire_cents": number,"produit_id": string | null,"quantite": number,"vente_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "formule_id"?: string | null,"id"?: string,"libelle": string,"nb_cartons"?: number,"prix_unitaire_cents": number,"quantite": number,"vente_id": string
+                    "formule_id"?: string | null,"id"?: string,"libelle": string,"nb_cartons"?: number,"prix_unitaire_cents": number,"produit_id"?: string | null,"quantite": number,"vente_id": string
                   }
                   Update: {
-                    "formule_id"?: string | null,"id"?: string,"libelle"?: string,"nb_cartons"?: number,"prix_unitaire_cents"?: number,"quantite"?: number,"vente_id"?: string
+                    "formule_id"?: string | null,"id"?: string,"libelle"?: string,"nb_cartons"?: number,"prix_unitaire_cents"?: number,"produit_id"?: string | null,"quantite"?: number,"vente_id"?: string
                   }
                   Relationships: [
                     {
@@ -174,6 +174,12 @@ isOneToOne: false
       columns: ["formule_id"]
 isOneToOne: false
       referencedRelation: "formules_cartons"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lignes_vente_produit_id_fkey"
+      columns: ["produit_id"]
+isOneToOne: false
+      referencedRelation: "produits"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "lignes_vente_vente_id_fkey"
@@ -215,6 +221,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"menus_repas": {
+                  Row: {
+                    "actif": boolean,"cree_le": string,"evenement_id": string,"id": string,"nom": string,"ordre": number,"prix_cents": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actif"?: boolean,"cree_le"?: string,"evenement_id": string,"id"?: string,"nom": string,"ordre"?: number,"prix_cents": number
+                  }
+                  Update: {
+                    "actif"?: boolean,"cree_le"?: string,"evenement_id"?: string,"id"?: string,"nom"?: string,"ordre"?: number,"prix_cents"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "menus_repas_evenement_id_fkey"
+      columns: ["evenement_id"]
+isOneToOne: false
+      referencedRelation: "evenements"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"mots_cles": {
                   Row: {
                     "categorie_id": string,"id": string,"mot": string
@@ -235,6 +261,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"mouvements_stock": {
+                  Row: {
+                    "cree_le": string,"cree_par": string | null,"cree_par_nom": string | null,"delta": number,"id": string,"motif": Database["public"]['Enums']["motif_stock"],"produit_id": string,"vente_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cree_le"?: string,"cree_par"?: string | null,"cree_par_nom"?: string | null,"delta": number,"id"?: string,"motif": Database["public"]['Enums']["motif_stock"],"produit_id": string,"vente_id"?: string | null
+                  }
+                  Update: {
+                    "cree_le"?: string,"cree_par"?: string | null,"cree_par_nom"?: string | null,"delta"?: number,"id"?: string,"motif"?: Database["public"]['Enums']["motif_stock"],"produit_id"?: string,"vente_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mouvements_stock_cree_par_fkey"
+      columns: ["cree_par"]
+isOneToOne: false
+      referencedRelation: "profils"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mouvements_stock_produit_id_fkey"
+      columns: ["produit_id"]
+isOneToOne: false
+      referencedRelation: "produits"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mouvements_stock_vente_id_fkey"
+      columns: ["vente_id"]
+isOneToOne: false
+      referencedRelation: "ventes"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"parties": {
                   Row: {
                     "cree_le": string,"evenement_id": string,"id": string,"nom": string | null,"numero": number,"terminee": boolean
@@ -249,6 +307,52 @@ isOneToOne: false
                   Relationships: [
                     {
       foreignKeyName: "parties_evenement_id_fkey"
+      columns: ["evenement_id"]
+isOneToOne: false
+      referencedRelation: "evenements"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"produit_composants": {
+                  Row: {
+                    "composant_id": string,"produit_id": string,"quantite": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "composant_id": string,"produit_id": string,"quantite"?: number
+                  }
+                  Update: {
+                    "composant_id"?: string,"produit_id"?: string,"quantite"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "produit_composants_composant_id_fkey"
+      columns: ["composant_id"]
+isOneToOne: false
+      referencedRelation: "produits"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "produit_composants_produit_id_fkey"
+      columns: ["produit_id"]
+isOneToOne: false
+      referencedRelation: "produits"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"produits": {
+                  Row: {
+                    "actif": boolean,"categorie": Database["public"]['Enums']["categorie_produit"],"cree_le": string,"evenement_id": string,"id": string,"nom": string,"ordre": number,"prix_cents": number,"seuil_alerte": number | null,"stock": number | null,"stock_prevu": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actif"?: boolean,"categorie"?: Database["public"]['Enums']["categorie_produit"],"cree_le"?: string,"evenement_id": string,"id"?: string,"nom": string,"ordre"?: number,"prix_cents": number,"seuil_alerte"?: number | null,"stock"?: number | null,"stock_prevu"?: number | null
+                  }
+                  Update: {
+                    "actif"?: boolean,"categorie"?: Database["public"]['Enums']["categorie_produit"],"cree_le"?: string,"evenement_id"?: string,"id"?: string,"nom"?: string,"ordre"?: number,"prix_cents"?: number,"seuil_alerte"?: number | null,"stock"?: number | null,"stock_prevu"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "produits_evenement_id_fkey"
       columns: ["evenement_id"]
 isOneToOne: false
       referencedRelation: "evenements"
@@ -327,6 +431,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"reservation_lignes": {
+                  Row: {
+                    "menu_id": string,"quantite": number,"reservation_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "menu_id": string,"quantite": number,"reservation_id": string
+                  }
+                  Update: {
+                    "menu_id"?: string,"quantite"?: number,"reservation_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reservation_lignes_menu_id_fkey"
+      columns: ["menu_id"]
+isOneToOne: false
+      referencedRelation: "menus_repas"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reservation_lignes_reservation_id_fkey"
+      columns: ["reservation_id"]
+isOneToOne: false
+      referencedRelation: "reservations"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"reservations": {
+                  Row: {
+                    "arrive": boolean,"arrive_le": string | null,"arrive_par_nom": string | null,"couverts": number,"cree_le": string,"cree_par": string | null,"demo": boolean,"email": string | null,"evenement_id": string,"id": string,"mode_paiement": Database["public"]['Enums']["mode_paiement"] | null,"modifie_le": string,"montant_cents": number,"nom": string,"notes": string | null,"paye": boolean,"reference_externe": string | null,"source": Database["public"]['Enums']["source_reservation"],"telephone": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "arrive"?: boolean,"arrive_le"?: string | null,"arrive_par_nom"?: string | null,"couverts": number,"cree_le"?: string,"cree_par"?: string | null,"demo"?: boolean,"email"?: string | null,"evenement_id": string,"id"?: string,"mode_paiement"?: Database["public"]['Enums']["mode_paiement"] | null,"modifie_le"?: string,"montant_cents"?: number,"nom": string,"notes"?: string | null,"paye"?: boolean,"reference_externe"?: string | null,"source"?: Database["public"]['Enums']["source_reservation"],"telephone"?: string | null
+                  }
+                  Update: {
+                    "arrive"?: boolean,"arrive_le"?: string | null,"arrive_par_nom"?: string | null,"couverts"?: number,"cree_le"?: string,"cree_par"?: string | null,"demo"?: boolean,"email"?: string | null,"evenement_id"?: string,"id"?: string,"mode_paiement"?: Database["public"]['Enums']["mode_paiement"] | null,"modifie_le"?: string,"montant_cents"?: number,"nom"?: string,"notes"?: string | null,"paye"?: boolean,"reference_externe"?: string | null,"source"?: Database["public"]['Enums']["source_reservation"],"telephone"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reservations_cree_par_fkey"
+      columns: ["cree_par"]
+isOneToOne: false
+      referencedRelation: "profils"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reservations_evenement_id_fkey"
+      columns: ["evenement_id"]
+isOneToOne: false
+      referencedRelation: "evenements"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"ventes": {
                   Row: {
                     "annulee": boolean,"annulee_le": string | null,"annulee_par": string | null,"caisse": Database["public"]['Enums']["caisse"],"client_id": string,"cree_par": string | null,"cree_par_nom": string | null,"enregistre_le": string,"evenement_id": string,"id": string,"mode_paiement": Database["public"]['Enums']["mode_paiement"],"total_cents": number,"vendu_le": string
@@ -368,6 +524,9 @@ isOneToOne: false
             "_nouvelle_invitation":
 { Args: { "p_cree_par": string,"p_jours": number,"p_note": string,"p_role": Database["public"]['Enums']["role_membre"] }; Returns: string
                            },
+"_stock_ligne":
+{ Args: { "p_motif": Database["public"]['Enums']["motif_stock"],"p_produit": string,"p_quantite": number,"p_sens": number,"p_vente": string }; Returns: undefined
+                           },
 "accepter_invitation":
 { Args: { "p_nom": string,"p_token": string,"p_user_id": string }; Returns: Database["public"]['Enums']["role_membre"]
                            },
@@ -389,6 +548,9 @@ isOneToOne: false
 "creer_invitation_initiale":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"enregistrer_reservation":
+{ Args: { "p_email": string,"p_id": string,"p_lignes": Json,"p_mode": Database["public"]['Enums']["mode_paiement"],"p_nom": string,"p_notes": string,"p_paye": boolean,"p_telephone": string }; Returns: string
+                           },
 "enregistrer_vente":
 { Args: { "p_caisse": Database["public"]['Enums']["caisse"],"p_client_id": string,"p_lignes": Json,"p_mode": Database["public"]['Enums']["mode_paiement"],"p_vendu_le"?: string }; Returns: Json
                            },
@@ -407,14 +569,25 @@ isOneToOne: false
 "id_utilisateur_par_email":
 { Args: { "p_email": string }; Returns: string
                            },
+"liste_arrivees":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "arrive": boolean,"arrive_le": string,"couverts": number,"id": string,"menus": string,"montant_cents": number,"nom": string,"paye": boolean
+            }[]
+                           },
 "marquer_imprimees":
 { Args: { "p_ids": (string)[] }; Returns: number
+                           },
+"mouvement_stock":
+{ Args: { "p_motif": Database["public"]['Enums']["motif_stock"],"p_produit_id": string,"p_quantite": number }; Returns: number
                            },
 "normaliser_code":
 { Args: { "p_saisie": string }; Returns: string
                            },
 "ping":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"pointer_arrivee":
+{ Args: { "p_arrive": boolean,"p_mode"?: Database["public"]['Enums']["mode_paiement"],"p_reservation_id": string }; Returns: boolean
                            },
 "remettre_lot":
 { Args: { "p_gagnant"?: string,"p_lot_id": string }; Returns: Json
@@ -438,7 +611,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "caisse": "cartons"|"buvette","jeu": "tombola"|"loto","mode_paiement": "cb"|"especes"|"cheque","rang_loto": "quine"|"double_quine"|"carton_plein","role_membre": "bureau"|"benevole","statut_collecte": "a_recuperer"|"recu","statut_enveloppe": "creee"|"imprimee"|"remise"
+            "caisse": "cartons"|"buvette","categorie_produit": "boissons"|"sale"|"sucre"|"repas","jeu": "tombola"|"loto","mode_paiement": "cb"|"especes"|"cheque","motif_stock": "vente"|"annulation"|"entree"|"correction","rang_loto": "quine"|"double_quine"|"carton_plein","role_membre": "bureau"|"benevole","source_reservation": "bureau"|"formulaire"|"helloasso","statut_collecte": "a_recuperer"|"recu","statut_enveloppe": "creee"|"imprimee"|"remise"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -558,7 +731,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "caisse": ["cartons", "buvette"],"jeu": ["tombola", "loto"],"mode_paiement": ["cb", "especes", "cheque"],"rang_loto": ["quine", "double_quine", "carton_plein"],"role_membre": ["bureau", "benevole"],"statut_collecte": ["a_recuperer", "recu"],"statut_enveloppe": ["creee", "imprimee", "remise"]
+            "caisse": ["cartons", "buvette"],"categorie_produit": ["boissons", "sale", "sucre", "repas"],"jeu": ["tombola", "loto"],"mode_paiement": ["cb", "especes", "cheque"],"motif_stock": ["vente", "annulation", "entree", "correction"],"rang_loto": ["quine", "double_quine", "carton_plein"],"role_membre": ["bureau", "benevole"],"source_reservation": ["bureau", "formulaire", "helloasso"],"statut_collecte": ["a_recuperer", "recu"],"statut_enveloppe": ["creee", "imprimee", "remise"]
           }
         }
 } as const
