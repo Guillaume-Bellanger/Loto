@@ -132,8 +132,13 @@ export function analyserImport(texte: string): { lignes: LigneImport[]; erreurs:
   return { lignes, erreurs };
 }
 
-/** Échappe une valeur pour un export CSV (séparateur ;, lisible par Excel en français). */
+/**
+ * Échappe une valeur pour un export CSV (séparateur ;, lisible par Excel en français).
+ * Un texte qui commence par = + - @ est préfixé d'une apostrophe pour qu'un tableur
+ * ne l'exécute pas comme une formule (les nombres restent des nombres).
+ */
 export function celluleCsv(valeur: string | number | null | undefined): string {
-  const s = valeur == null ? "" : String(valeur);
+  let s = valeur == null ? "" : String(valeur);
+  if (typeof valeur === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }

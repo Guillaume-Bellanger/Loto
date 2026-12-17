@@ -50,4 +50,9 @@ describe("montants", () => {
     expect(celluleCsv('a;b"c')).toBe('"a;b""c"');
     expect(celluleCsv(null)).toBe("");
   });
+  it("neutralise les formules dans les textes exportés", () => {
+    expect(celluleCsv("=HYPERLINK(\"x\")")).toBe('"\'=HYPERLINK(""x"")"');
+    expect(celluleCsv("@SOMME(A1)")).toBe("'@SOMME(A1)");
+    expect(celluleCsv(-12)).toBe("-12");
+  });
 });
