@@ -4,7 +4,7 @@ import { exigerMembre } from "@/lib/auth";
 type Entree = { href: string; titre: string; detail: string; bureau?: boolean; bientot?: boolean };
 
 const ENTREES: Entree[] = [
-  { href: "/remise", titre: "Remise des lots", detail: "Scanner ou saisir le code d'une enveloppe", bientot: true },
+  { href: "/remise", titre: "Remise des lots", detail: "Scanner ou saisir le code d'une enveloppe" },
   { href: "/recompenses", titre: "Récompenses", detail: "Saisir les lots reçus pour la tombola et le loto" },
   { href: "/enveloppes/planche", titre: "Impression", detail: "Planche des papiers à glisser dans les enveloppes", bureau: true },
   { href: "/enveloppes/controle", titre: "Liste de contrôle", detail: "Code, récompense, catégorie, statut", bureau: true },
