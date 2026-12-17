@@ -3,10 +3,12 @@
 ## Le projet
 
 <!-- À compléter à chaque nouveau projet : 3 à 5 lignes suffisent. -->
-- **But :** …
-- **Stack :** …
-- **Lancer le projet :** …
-- **Lancer les tests :** …
+- **But :** PWA pour une association : tombola à enveloppes, lots du loto (V1, mars 2027), puis buvette, repas et bilan.
+- **Stack :** Next.js 16 (App Router, `src/proxy.ts` remplace le middleware) + TypeScript strict + Tailwind 4, Supabase (Auth OTP, Postgres, RLS, Storage), Serwist (`@serwist/turbopack`), Vitest, pgTAP. Hébergement Vercel Hobby + Supabase gratuit.
+- **Lancer le projet :** `npm run db:start` (Supabase local, Docker), puis `npm run dev` avec les variables de `.env.example` (valeurs locales : `npx supabase status`).
+- **Lancer les tests :** `npm test` (Vitest), `npm run test:db` (pgTAP), `npm run typecheck`, `npm run lint`.
+- **Mise en route complète :** `docs/mise-en-route.md`.
+- **Règles métier clés :** aucun tiret cadratin ni double tiret dans les textes affichés ; un code d'enveloppe ne change jamais ; les coordonnées (donateurs, réservations) ne sont lisibles que par le bureau ; fonctions `security definer` avec `set search_path = ''`.
 
 ## Façon de travailler
 
