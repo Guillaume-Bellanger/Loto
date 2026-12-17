@@ -43,3 +43,18 @@
 2. Glisser un papier par enveloppe. Garder la **liste de contrôle** au bureau, pas sur le stand.
 3. Au stand : **Remise des lots**, scanner le QR ou taper le code. Le lot ne peut être remis qu'une fois.
 4. Une remise faite par erreur peut être annulée par le bureau (fonction `annuler_remise`, écran à venir).
+
+## Préparer le loto
+
+1. Bureau : **Réglages**, section « Formules de cartons » : une formule par bouton de caisse (nom, nombre de cartons, prix). Une formule désactivée disparaît de la caisse sans toucher aux ventes passées.
+2. **Récompenses** : saisir les lots avec « Loto » comme jeu.
+3. **Loto** : créer les parties, puis dans chaque partie affecter les lots par rang (quine, double quine, carton plein). Un lot en plusieurs exemplaires peut servir dans plusieurs parties.
+4. **Imprimer le programme** depuis l'écran Loto, si besoin.
+
+## Le jour J (loto)
+
+1. Caisse : **Loto**, puis **Vente des cartons**. Toucher les formules, puis CB, Espèces (avec la monnaie à rendre) ou Chèque.
+2. Si le réseau tombe, continuer à vendre : le badge passe à « Hors ligne, N en attente » et les ventes partent seules au retour du réseau, sans doublon. Ne pas fermer l'onglet ni se déconnecter tant qu'il reste des ventes en attente.
+3. Une erreur de caisse : **Annuler la dernière** (un bénévole peut annuler sa dernière vente de moins de 15 minutes ; au-delà, le bureau).
+4. Annonceur : **Loto**, puis **Jour J**. Les lots de la partie en cours s'affichent ; toucher **Remis** à la remise (nom du gagnant facultatif), puis **Partie terminée, passer à la suivante**.
+5. Le **tableau de bord** donne les recettes des cartons par moyen de paiement et le nombre de lots remis.

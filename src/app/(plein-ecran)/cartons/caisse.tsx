@@ -20,6 +20,7 @@ type Historique = VenteEnAttente & { etat: "attente" | "enregistree" | "annulee"
 const NOM_MODE: Record<Mode, string> = { cb: "CB", especes: "espèces", cheque: "chèque" };
 const heure = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
 const BILLETS = [500, 1000, 2000, 5000];
+const CLE_HISTORIQUE = "caisse-cartons-historique";
 
 /** Erreurs définitives (la vente ne passera jamais) ; tout le reste est réessayé plus tard. */
 function estRejet(code: string | undefined) {
@@ -89,6 +90,24 @@ export function CaisseCartons({ evenement, formules }: { evenement: string | nul
       envoiEnCours.current = false;
     }
   }, [envoyer]);
+
+  // Historique gardé le temps de l'onglet (survit à un rechargement).
+  const restaure = useRef(false);
+  useEffect(() => {
+    if (!restaure.current) {
+      restaure.current = true;
+      try {
+        const h = JSON.parse(sessionStorage.getItem(CLE_HISTORIQUE) ?? "[]") as Historique[];
+        for (const v of h) if (v.id) idsServeur.current.set(v.client_id, v.id);
+        // Après le premier rendu, pour ne pas dérouter l'hydratation.
+        if (h.length) queueMicrotask(() => setHistorique(h));
+      } catch {
+        // Historique illisible : on repart de zéro.
+      }
+      return;
+    }
+    sessionStorage.setItem(CLE_HISTORIQUE, JSON.stringify(historique));
+  }, [historique]);
 
   // File locale, réseau, envoi régulier et écran allumé.
   useEffect(() => {

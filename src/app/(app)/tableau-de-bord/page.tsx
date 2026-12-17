@@ -2,6 +2,7 @@ import Link from "next/link";
 import { exigerMembre } from "@/lib/auth";
 import { lireContexte } from "@/lib/contexte";
 import { centimesVersEuros } from "@/lib/montants";
+import { bilanCartons } from "@/lib/loto";
 import { lireTout } from "@/lib/pagination";
 import { calculerStatistiques } from "@/lib/statistiques";
 import { creerClientServeur } from "@/lib/supabase/server";
@@ -32,7 +33,7 @@ export default async function TableauDeBord() {
   if (!evenement) return <SansEvenement bureau={membre.role === "bureau"} />;
 
   const supabase = await creerClientServeur();
-  const [recompenses, enveloppes] = await Promise.all([
+  const [recompenses, enveloppes, ventes, lots] = await Promise.all([
     lireTout((d, f) =>
       supabase
         .from("recompenses")
@@ -43,7 +44,19 @@ export default async function TableauDeBord() {
     lireTout((d, f) =>
       supabase.from("enveloppes").select("lettre, statut, recompenses(valeur_cents)").eq("evenement_id", evenement.id).range(d, f),
     ),
+    // Le bureau voit toutes les ventes ; un bénévole, seulement les siennes (RLS).
+    lireTout((d, f) =>
+      supabase
+        .from("ventes")
+        .select("mode_paiement, total_cents, annulee, lignes_vente(nb_cartons)")
+        .eq("evenement_id", evenement.id)
+        .eq("caisse", "cartons")
+        .range(d, f),
+    ),
+    lireTout((d, f) => supabase.from("lots_partie").select("remis, parties!inner(evenement_id)").eq("parties.evenement_id", evenement.id).range(d, f)),
   ]);
+  const cartons = bilanCartons(ventes);
+  const lotsRemis = lots.filter((l) => l.remis).length;
 
   const s = calculerStatistiques(
     recompenses,
@@ -70,6 +83,25 @@ export default async function TableauDeBord() {
             <Chiffre valeur={s.remerciementsAFaire} libelle="dons à remercier" alerte={s.remerciementsAFaire > 0} href="/donateurs" />
           )}
         </div>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-xl font-bold text-encre">Loto</h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Chiffre
+            valeur={centimesVersEuros(cartons.totalCents) || "0 €"}
+            libelle={membre.role === "bureau" ? "de cartons vendus" : "de cartons vendus par vous"}
+            href="/cartons"
+          />
+          <Chiffre valeur={cartons.cartons} libelle={`cartons, en ${cartons.nbVentes} vente(s)`} />
+          <Chiffre valeur={`${lotsRemis} / ${lots.length}`} libelle="lots du loto remis" href="/loto" />
+        </div>
+        {cartons.nbVentes > 0 && (
+          <p className="text-doux">
+            CB : {centimesVersEuros(cartons.parMode.cb) || "0 €"}. Espèces : {centimesVersEuros(cartons.parMode.especes) || "0 €"}.
+            Chèques : {centimesVersEuros(cartons.parMode.cheque) || "0 €"}.
+          </p>
+        )}
       </section>
 
       <section className="flex flex-col gap-3">
