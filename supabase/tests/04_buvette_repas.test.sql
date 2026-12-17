@@ -1,5 +1,5 @@
 begin;
-select plan(40);
+select plan(42);
 
 -- Préparation -----------------------------------------------------------
 select tests.creer_membre('bureau5@test.fr', 'bureau', 'Alice') as bureau_id \gset
@@ -170,6 +170,11 @@ select results_eq(
   $$ values ('especes'::text, 'Bruno'::text, true) $$,
   'le paiement sur place est noté avec qui l''a encaissé, et le dépointage ne l''a pas effacé'
 );
+
+
+-- Supprimer l'événement emporte produits, ventes, menus et réservations.
+select lives_ok(format('delete from public.evenements where id = %L', :'ev'), 'un événement avec réservations et ventes se supprime');
+select is((select count(*)::int from public.menus_repas where evenement_id = :'ev'), 0, 'ses menus sont supprimés');
 
 select * from finish();
 rollback;

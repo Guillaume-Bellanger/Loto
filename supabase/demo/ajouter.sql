@@ -1,6 +1,5 @@
 -- Données de démonstration. À supprimer avec supabase/demo/supprimer.sql (npm run demo:supprimer).
 -- Utilisable aussi depuis l'éditeur SQL de Supabase (copier-coller).
--- Les 6 produits de buvette seront ajoutés avec le module 3 (la table n'existe pas encore).
 
 do $$
 declare
@@ -8,6 +7,10 @@ declare
   v_cave uuid;
   v_jouets uuid;
   v_spa uuid;
+  v_menu uuid;
+  v_adulte uuid;
+  v_enfant uuid;
+  v_resa uuid;
   c record;
 begin
   if exists (select 1 from public.evenements where demo) then
@@ -67,10 +70,35 @@ begin
       ('Plaque de 12 (démo)', 12, 3000, 4);
   end if;
 
+  -- Buvette : 6 produits, dont un menu qui décompte ses composants.
+  insert into public.produits (evenement_id, nom, categorie, prix_cents, stock, seuil_alerte, stock_prevu, ordre) values
+    (v_ev, 'Coca 33 cl', 'boissons', 150, 30, 10, 48, 1),
+    (v_ev, 'Eau 50 cl', 'boissons', 100, 8, 10, 48, 2),
+    (v_ev, 'Café', 'boissons', 100, null, null, null, 3),
+    (v_ev, 'Sandwich jambon', 'sale', 350, 20, 5, 40, 1),
+    (v_ev, 'Part de gâteau', 'sucre', 200, 16, 4, 24, 1);
+  insert into public.produits (evenement_id, nom, categorie, prix_cents, ordre)
+  values (v_ev, 'Menu sandwich + boisson', 'repas', 450, 1) returning id into v_menu;
+  insert into public.produit_composants (produit_id, composant_id)
+  select v_menu, id from public.produits where evenement_id = v_ev and nom in ('Sandwich jambon', 'Coca 33 cl');
+
+  -- Repas : 2 menus, 3 réservations fictives.
+  insert into public.menus_repas (evenement_id, nom, prix_cents, ordre) values (v_ev, 'Adulte', 1500, 1) returning id into v_adulte;
+  insert into public.menus_repas (evenement_id, nom, prix_cents, ordre) values (v_ev, 'Enfant', 800, 2) returning id into v_enfant;
+  insert into public.reservations (evenement_id, nom, telephone, couverts, montant_cents, paye, mode_paiement, paye_le, demo)
+  values (v_ev, 'Famille Exemple (démo)', '06 00 00 00 01', 4, 4600, true, 'cheque', now(), true) returning id into v_resa;
+  insert into public.reservation_lignes values (v_resa, v_adulte, 2), (v_resa, v_enfant, 2);
+  insert into public.reservations (evenement_id, nom, email, couverts, montant_cents, demo)
+  values (v_ev, 'Dupont Test (démo)', 'dupont@exemple.fr', 2, 3000, true) returning id into v_resa;
+  insert into public.reservation_lignes values (v_resa, v_adulte, 2);
+  insert into public.reservations (evenement_id, nom, couverts, montant_cents, notes, demo)
+  values (v_ev, 'Mme Fictive (démo)', 1, 1500, 'Sans gluten', true) returning id into v_resa;
+  insert into public.reservation_lignes values (v_resa, v_adulte, 1);
+
   update public.reglages set evenement_courant_id = v_ev where id and evenement_courant_id is null;
 
   for c in select count(*) as n from public.enveloppes where evenement_id = v_ev loop
-    raise notice 'Démo créée : 12 récompenses, 3 parties, 4 formules, % enveloppes.', c.n;
+    raise notice 'Démo créée : 12 récompenses, 3 parties, 4 formules, 6 produits, 3 réservations, % enveloppes.', c.n;
   end loop;
 end;
 $$;

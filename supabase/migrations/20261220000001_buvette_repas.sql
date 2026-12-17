@@ -518,3 +518,21 @@ $$;
 
 revoke execute on function public.pointer_arrivee(uuid, boolean, public.mode_paiement) from public, anon;
 grant execute on function public.pointer_arrivee(uuid, boolean, public.mode_paiement) to authenticated;
+
+-- Suppression d'un événement : les réservations partent avant les menus qu'elles citent.
+create or replace function public.evenements_avant_suppression()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform set_config('loto.suppression_partie', 'oui', true);
+  delete from public.lots_partie l using public.parties p where l.partie_id = p.id and p.evenement_id = old.id;
+  delete from public.enveloppes where evenement_id = old.id;
+  delete from public.recompenses where evenement_id = old.id;
+  perform set_config('loto.suppression_partie', '', true);
+  delete from public.reservations where evenement_id = old.id;
+  return old;
+end;
+$$;

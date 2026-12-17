@@ -58,3 +58,16 @@
 3. Une erreur de caisse : **Annuler la dernière** (un bénévole peut annuler sa dernière vente de moins de 15 minutes ; au-delà, le bureau).
 4. Annonceur : **Loto**, puis **Jour J**. Les lots de la partie en cours s'affichent ; toucher **Remis** à la remise (nom du gagnant facultatif), puis **Partie terminée, passer à la suivante**.
 5. Le **tableau de bord** donne les recettes des cartons par moyen de paiement et le nombre de lots remis.
+
+## Préparer la buvette et le repas
+
+1. Bureau : **Buvette**, « Ajouter un produit » : nom, catégorie (couleur à la caisse), prix. Pour suivre le stock, saisir un stock de départ ; le seuil d'alerte et le stock prévu servent à la **liste de courses**.
+2. Pour un menu (ex. sandwich + boisson) : créer le produit, puis dans sa fiche, section Composition, ajouter ses produits. La vente du menu décompte leur stock.
+3. Après les courses, n'importe quel membre saisit les entrées (« Ajouter (courses) ») ou un comptage (« Stock compté »).
+4. **Repas** : créer les menus (Adulte, Enfant…), puis les réservations. Téléphone, mail et notes ne sont visibles que par le bureau.
+
+## Le jour J (buvette et repas)
+
+1. **Buvette**, puis **Ouvrir la caisse** : même fonctionnement que la caisse des cartons, hors ligne compris. Le stock restant s'affiche sur chaque bouton.
+2. **Repas**, puis **Accueil des convives** : chercher le nom, toucher **Arrivé**. Si le repas n'est pas payé, choisir CB, Espèces ou Chèque (le nom de la personne qui encaisse est noté), ou « Arrivé, paiement plus tard ».
+3. Le **tableau de bord** donne les recettes de la buvette, les produits en stock bas, les couverts arrivés et ce qui reste à encaisser.
