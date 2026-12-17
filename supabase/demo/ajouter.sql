@@ -38,13 +38,39 @@ begin
     ('Week-end spa pour deux', 'J', 25000, 1, 'tombola', v_spa, 'recu', 'Super lot : valeur au-dessus du seuil'),
     ('Objet mystère', null, 500, 3, 'tombola', null, 'recu', 'Sans mot-clé : reste à classer'),
     ('Cafetière à capsules', 'H', 8000, 1, 'loto', null, 'recu', null),
-    ('Enceinte bluetooth', 'I', 6000, 1, 'loto', null, 'a_recuperer', null)
+    ('Enceinte bluetooth', 'I', 6000, 1, 'loto', null, 'a_recuperer', null),
+    ('Panier garni', 'B', 4000, 2, 'loto', v_cave, 'recu', null),
+    ('Robot pâtissier', 'H', 15000, 1, 'loto', null, 'recu', null)
   ) as r (nom, lettre, valeur, quantite, jeu, donateur, collecte, notes);
+
+  -- Loto : 3 parties, avec des lots affectés.
+  insert into public.parties (evenement_id, numero, nom) values
+    (v_ev, 1, null), (v_ev, 2, 'Partie des enfants'), (v_ev, 3, 'Grande partie finale');
+  insert into public.lots_partie (partie_id, recompense_id, rang, ordre)
+  select p.id, r.id, l.rang::public.rang_loto, l.ordre
+  from (values
+    (1, 'Panier garni', 'quine', 1),
+    (1, 'Enceinte bluetooth', 'carton_plein', 1),
+    (2, 'Panier garni', 'quine', 1),
+    (2, 'Cafetière à capsules', 'carton_plein', 1),
+    (3, 'Robot pâtissier', 'carton_plein', 1)
+  ) as l (numero, nom, rang, ordre)
+  join public.parties p on p.evenement_id = v_ev and p.numero = l.numero
+  join public.recompenses r on r.evenement_id = v_ev and r.nom = l.nom;
+
+  -- Formules de cartons (globales, reconnaissables au suffixe « (démo) »).
+  if not exists (select 1 from public.formules_cartons where nom like '%(démo)') then
+    insert into public.formules_cartons (nom, nb_cartons, prix_cents, ordre) values
+      ('1 carton (démo)', 1, 400, 1),
+      ('3 cartons (démo)', 3, 1000, 2),
+      ('6 cartons (démo)', 6, 1800, 3),
+      ('Plaque de 12 (démo)', 12, 3000, 4);
+  end if;
 
   update public.reglages set evenement_courant_id = v_ev where id and evenement_courant_id is null;
 
   for c in select count(*) as n from public.enveloppes where evenement_id = v_ev loop
-    raise notice 'Démo créée : 10 récompenses, % enveloppes.', c.n;
+    raise notice 'Démo créée : 12 récompenses, 3 parties, 4 formules, % enveloppes.', c.n;
   end loop;
 end;
 $$;
