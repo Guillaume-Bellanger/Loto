@@ -1,5 +1,5 @@
 begin;
-select plan(38);
+select plan(39);
 
 -- Préparation -----------------------------------------------------------
 select tests.creer_membre('bureau@test.fr', 'bureau', 'Alice') as bureau_id \gset
@@ -174,9 +174,10 @@ select throws_ok(
 );
 update public.enveloppes set statut = 'remise' where code = :'code_choco';
 -- Un bénévole ne peut pas rattacher un donateur.
-insert into public.recompenses (evenement_id, nom, categorie_id, donateur_id)
-values (:'ev', 'Plaid', :'cat_c', :'donateur') returning id as plaid \gset
+insert into public.recompenses (evenement_id, nom, categorie_id, donateur_id, cree_par)
+values (:'ev', 'Plaid', :'cat_c', :'donateur', :'bureau_id') returning id as plaid \gset
 select tests.se_deconnecter();
+select is((select cree_par from public.recompenses where id = :'plaid'), :'benevole_id'::uuid, 'l''auteur est toujours la personne connectée');
 
 select is((select statut::text from public.enveloppes where code = :'code_choco'), 'imprimee', 'un bénévole ne peut pas modifier une enveloppe directement');
 select is((select donateur_id from public.recompenses where id = :'plaid'), null, 'un donateur choisi par un bénévole est ignoré');

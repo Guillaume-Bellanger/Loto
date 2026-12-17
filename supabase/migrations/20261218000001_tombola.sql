@@ -196,8 +196,13 @@ begin
       new.donateur_id := old.donateur_id;
     end if;
   end if;
+  -- L'auteur est toujours la personne connectée et ne change plus ensuite.
   if tg_op = 'INSERT' then
-    new.cree_par := coalesce(new.cree_par, auth.uid());
+    if auth.uid() is not null then
+      new.cree_par := auth.uid();
+    end if;
+  else
+    new.cree_par := old.cree_par;
   end if;
   return new;
 end;
