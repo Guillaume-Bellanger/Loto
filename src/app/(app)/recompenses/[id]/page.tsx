@@ -49,6 +49,11 @@ export default async function FicheRecompense({ params }: PageProps<"/recompense
             </p>
           )}
           {bureau && (enveloppes ?? []).length > 0 && (
+            <Link href={`/enveloppes/planche?filtre=toutes&recompense=${r.id}`} className="bouton bouton-secondaire">
+              Imprimer les papiers de cette récompense
+            </Link>
+          )}
+          {bureau && (enveloppes ?? []).length > 0 && (
             <ul className="flex flex-wrap gap-2">
               {enveloppes!.map((e) => (
                 <li key={e.code} className={`rounded-lg px-2 py-1 font-code ${e.statut === "remise" ? "bg-ok-fond text-ok" : "bg-fond"}`} title={STATUTS[e.statut]}>

@@ -104,3 +104,112 @@
       radial-gradient(circle var(--dent) at right, #0000 98%, #000) right / 51% calc(var(--dent) * 3) repeat-y;
   }
 }
+
+/* Filtres en pastilles (liens avec aria-current). */
+@layer components {
+  .filtre {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    border-radius: 9999px;
+    border: 2px solid var(--color-trait);
+    background: var(--color-papier);
+    font-weight: 700;
+  }
+  .filtre[aria-current="page"] {
+    border-color: var(--color-encre);
+    background: var(--color-encre);
+    color: var(--color-papier);
+  }
+}
+
+/* Planche A4 : 3 colonnes x 8 lignes de papiers à découper. */
+@page {
+  size: A4;
+  margin: 8mm;
+}
+
+.planche {
+  display: grid;
+  grid-template-columns: repeat(3, 64mm);
+  grid-auto-rows: 35mm;
+  width: 192mm;
+  margin: 0 auto 8mm;
+  background: white;
+  color: black;
+  outline: 1px solid var(--color-trait);
+}
+
+.papier {
+  display: flex;
+  align-items: center;
+  gap: 2.5mm;
+  padding: 2.5mm 3mm;
+  border: 0.3mm dashed #888;
+  overflow: hidden;
+  break-inside: avoid;
+}
+
+.papier-qr {
+  flex: 0 0 23mm;
+  width: 23mm;
+  height: 23mm;
+}
+.papier-qr svg {
+  width: 100%;
+  height: 100%;
+}
+
+.papier-texte {
+  display: flex;
+  flex-direction: column;
+  gap: 1mm;
+  min-width: 0;
+}
+
+.papier-code {
+  font-family: var(--font-code);
+  font-weight: 700;
+  font-size: 16.5pt;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+
+.papier-evenement {
+  font-size: 7.5pt;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.papier-consigne {
+  font-size: 6.5pt;
+  line-height: 1.2;
+}
+
+.controle th,
+.controle td {
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--color-trait);
+}
+
+@media print {
+  html,
+  body {
+    background: white !important;
+  }
+  .planche {
+    outline: none;
+    margin: 0;
+    break-after: page;
+  }
+  .planche:last-child {
+    break-after: auto;
+  }
+  .controle {
+    font-size: 9pt;
+  }
+  .controle tr {
+    break-inside: avoid;
+  }
+}
