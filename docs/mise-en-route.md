@@ -30,3 +30,16 @@
 ### GitHub
 - Secrets Actions `SUPABASE_URL` et `SUPABASE_PUBLISHABLE_KEY` pour `keepalive.yml` (appel tous les 3 jours).
 - GitHub suspend les workflows planifiés après 60 jours sans activité sur le dépôt : relance-le à la main (onglet Actions) si besoin.
+
+## Données de démonstration
+
+- Ajouter : `npm run demo:ajouter` (base locale) ou, en ligne, coller `supabase/demo/ajouter.sql` dans l'éditeur SQL de Supabase.
+- Supprimer : `npm run demo:supprimer`, ou `supabase/demo/supprimer.sql`. Seules les données marquées « démo » sont effacées.
+- Pour viser une autre base : `DATABASE_URL=... npm run demo:ajouter`.
+
+## Le jour J (tombola)
+
+1. Bureau : **Impression**, filtre « Pas encore imprimées », Imprimer (à 100 %), découper, puis **Marquer comme imprimées**.
+2. Glisser un papier par enveloppe. Garder la **liste de contrôle** au bureau, pas sur le stand.
+3. Au stand : **Remise des lots**, scanner le QR ou taper le code. Le lot ne peut être remis qu'une fois.
+4. Une remise faite par erreur peut être annulée par le bureau (fonction `annuler_remise`, écran à venir).
