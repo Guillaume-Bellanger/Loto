@@ -117,6 +117,20 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"formules_cartons": {
+                  Row: {
+                    "actif": boolean,"cree_le": string,"id": string,"nb_cartons": number,"nom": string,"ordre": number,"prix_cents": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "actif"?: boolean,"cree_le"?: string,"id"?: string,"nb_cartons": number,"nom": string,"ordre"?: number,"prix_cents": number
+                  }
+                  Update: {
+                    "actif"?: boolean,"cree_le"?: string,"id"?: string,"nb_cartons"?: number,"nom"?: string,"ordre"?: number,"prix_cents"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"invitations": {
                   Row: {
                     "cree_le": string,"cree_par": string | null,"expire_le": string,"id": string,"note": string | null,"role": Database["public"]['Enums']["role_membre"],"token_hash": string,"utilisee_le": string | null,"utilisee_par": string | null
@@ -143,6 +157,64 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"lignes_vente": {
+                  Row: {
+                    "formule_id": string | null,"id": string,"libelle": string,"nb_cartons": number,"prix_unitaire_cents": number,"quantite": number,"vente_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "formule_id"?: string | null,"id"?: string,"libelle": string,"nb_cartons"?: number,"prix_unitaire_cents": number,"quantite": number,"vente_id": string
+                  }
+                  Update: {
+                    "formule_id"?: string | null,"id"?: string,"libelle"?: string,"nb_cartons"?: number,"prix_unitaire_cents"?: number,"quantite"?: number,"vente_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lignes_vente_formule_id_fkey"
+      columns: ["formule_id"]
+isOneToOne: false
+      referencedRelation: "formules_cartons"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lignes_vente_vente_id_fkey"
+      columns: ["vente_id"]
+isOneToOne: false
+      referencedRelation: "ventes"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"lots_partie": {
+                  Row: {
+                    "cree_le": string,"gagnant": string | null,"id": string,"ordre": number,"partie_id": string,"rang": Database["public"]['Enums']["rang_loto"],"recompense_id": string,"remis": boolean,"remis_le": string | null,"remis_par": string | null,"remis_par_nom": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cree_le"?: string,"gagnant"?: string | null,"id"?: string,"ordre"?: number,"partie_id": string,"rang": Database["public"]['Enums']["rang_loto"],"recompense_id": string,"remis"?: boolean,"remis_le"?: string | null,"remis_par"?: string | null,"remis_par_nom"?: string | null
+                  }
+                  Update: {
+                    "cree_le"?: string,"gagnant"?: string | null,"id"?: string,"ordre"?: number,"partie_id"?: string,"rang"?: Database["public"]['Enums']["rang_loto"],"recompense_id"?: string,"remis"?: boolean,"remis_le"?: string | null,"remis_par"?: string | null,"remis_par_nom"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "lots_partie_partie_id_fkey"
+      columns: ["partie_id"]
+isOneToOne: false
+      referencedRelation: "parties"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lots_partie_recompense_id_fkey"
+      columns: ["recompense_id"]
+isOneToOne: false
+      referencedRelation: "recompenses"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "lots_partie_remis_par_fkey"
+      columns: ["remis_par"]
+isOneToOne: false
+      referencedRelation: "profils"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"mots_cles": {
                   Row: {
                     "categorie_id": string,"id": string,"mot": string
@@ -160,6 +232,26 @@ isOneToOne: false
       columns: ["categorie_id"]
 isOneToOne: false
       referencedRelation: "categories"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"parties": {
+                  Row: {
+                    "cree_le": string,"evenement_id": string,"id": string,"nom": string | null,"numero": number,"terminee": boolean
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cree_le"?: string,"evenement_id": string,"id"?: string,"nom"?: string | null,"numero": number,"terminee"?: boolean
+                  }
+                  Update: {
+                    "cree_le"?: string,"evenement_id"?: string,"id"?: string,"nom"?: string | null,"numero"?: number,"terminee"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "parties_evenement_id_fkey"
+      columns: ["evenement_id"]
+isOneToOne: false
+      referencedRelation: "evenements"
       referencedColumns: ["id"]
     }
                   ]
@@ -235,6 +327,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"ventes": {
+                  Row: {
+                    "annulee": boolean,"annulee_le": string | null,"annulee_par": string | null,"caisse": Database["public"]['Enums']["caisse"],"client_id": string,"cree_par": string | null,"cree_par_nom": string | null,"enregistre_le": string,"evenement_id": string,"id": string,"mode_paiement": Database["public"]['Enums']["mode_paiement"],"total_cents": number,"vendu_le": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "annulee"?: boolean,"annulee_le"?: string | null,"annulee_par"?: string | null,"caisse": Database["public"]['Enums']["caisse"],"client_id": string,"cree_par"?: string | null,"cree_par_nom"?: string | null,"enregistre_le"?: string,"evenement_id": string,"id"?: string,"mode_paiement": Database["public"]['Enums']["mode_paiement"],"total_cents": number,"vendu_le"?: string
+                  }
+                  Update: {
+                    "annulee"?: boolean,"annulee_le"?: string | null,"annulee_par"?: string | null,"caisse"?: Database["public"]['Enums']["caisse"],"client_id"?: string,"cree_par"?: string | null,"cree_par_nom"?: string | null,"enregistre_le"?: string,"evenement_id"?: string,"id"?: string,"mode_paiement"?: Database["public"]['Enums']["mode_paiement"],"total_cents"?: number,"vendu_le"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ventes_annulee_par_fkey"
+      columns: ["annulee_par"]
+isOneToOne: false
+      referencedRelation: "profils"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ventes_cree_par_fkey"
+      columns: ["cree_par"]
+isOneToOne: false
+      referencedRelation: "profils"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ventes_evenement_id_fkey"
+      columns: ["evenement_id"]
+isOneToOne: false
+      referencedRelation: "evenements"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
@@ -250,6 +374,12 @@ isOneToOne: false
 "annuler_remise":
 { Args: { "p_code": string }; Returns: boolean
                            },
+"annuler_remise_lot":
+{ Args: { "p_lot_id": string }; Returns: boolean
+                           },
+"annuler_vente":
+{ Args: { "p_vente_id": string }; Returns: boolean
+                           },
 "claim_envelope":
 { Args: { "p_code": string }; Returns: Json
                            },
@@ -258,6 +388,9 @@ isOneToOne: false
                            },
 "creer_invitation_initiale":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"enregistrer_vente":
+{ Args: { "p_caisse": Database["public"]['Enums']["caisse"],"p_client_id": string,"p_lignes": Json,"p_mode": Database["public"]['Enums']["mode_paiement"],"p_vendu_le"?: string }; Returns: Json
                            },
 "est_bureau":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -283,6 +416,9 @@ isOneToOne: false
 "ping":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"remettre_lot":
+{ Args: { "p_gagnant"?: string,"p_lot_id": string }; Returns: Json
+                           },
 "role_courant":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["role_membre"]
                            },
@@ -292,6 +428,9 @@ isOneToOne: false
 "synchroniser_enveloppes":
 { Args: { "p_recompense_id": string }; Returns: undefined
                            },
+"terminer_partie":
+{ Args: { "p_partie_id": string,"p_terminee"?: boolean }; Returns: undefined
+                           },
 "verifier_invitation":
 { Args: { "p_token": string }; Returns: {
               "expire_le": string,"role": Database["public"]['Enums']["role_membre"]
@@ -299,7 +438,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "jeu": "tombola"|"loto","role_membre": "bureau"|"benevole","statut_collecte": "a_recuperer"|"recu","statut_enveloppe": "creee"|"imprimee"|"remise"
+            "caisse": "cartons"|"buvette","jeu": "tombola"|"loto","mode_paiement": "cb"|"especes"|"cheque","rang_loto": "quine"|"double_quine"|"carton_plein","role_membre": "bureau"|"benevole","statut_collecte": "a_recuperer"|"recu","statut_enveloppe": "creee"|"imprimee"|"remise"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -419,7 +558,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "jeu": ["tombola", "loto"],"role_membre": ["bureau", "benevole"],"statut_collecte": ["a_recuperer", "recu"],"statut_enveloppe": ["creee", "imprimee", "remise"]
+            "caisse": ["cartons", "buvette"],"jeu": ["tombola", "loto"],"mode_paiement": ["cb", "especes", "cheque"],"rang_loto": ["quine", "double_quine", "carton_plein"],"role_membre": ["bureau", "benevole"],"statut_collecte": ["a_recuperer", "recu"],"statut_enveloppe": ["creee", "imprimee", "remise"]
           }
         }
 } as const

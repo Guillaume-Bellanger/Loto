@@ -121,3 +121,33 @@ describe("numérotation en parallèle", () => {
     }
   });
 });
+
+describe("vente rejouée depuis la file hors ligne", () => {
+  it("dix envois simultanés de la même vente ne créent qu'une vente", async () => {
+    const formule = (
+      await admin.query("insert into public.formules_cartons (nom, nb_cartons, prix_cents) values ('Test concurrence', 3, 1000) returning id")
+    ).rows[0].id as string;
+    const clientId = crypto.randomUUID();
+    const clients = await Promise.all(Array.from({ length: 10 }, connecter));
+    try {
+      const resultats = await Promise.all(
+        clients.map(async (c) => {
+          await commeUtilisateur(c, ids.b1);
+          const r = await c.query("select public.enregistrer_vente($1, 'cartons', 'especes', $2::jsonb) as r", [
+            clientId,
+            JSON.stringify([{ formule_id: formule, quantite: 1 }]),
+          ]);
+          await c.query("commit");
+          return r.rows[0].r as { deja_enregistree: boolean };
+        }),
+      );
+      const { rows } = await admin.query("select count(*)::int as n from public.ventes where client_id = $1", [clientId]);
+      expect(rows[0].n).toBe(1);
+      expect(resultats.filter((r) => !r.deja_enregistree)).toHaveLength(1);
+    } finally {
+      await Promise.all(clients.map((c) => c.end()));
+      await admin.query("delete from public.ventes where client_id = $1", [clientId]);
+      await admin.query("delete from public.formules_cartons where id = $1", [formule]);
+    }
+  });
+});
