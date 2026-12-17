@@ -46,7 +46,7 @@ values (:'ev', 'Bougie', :'cat_c', 1) returning id as bougie \gset
 select is((select code ~ '^C1-' from public.enveloppes where recompense_id = :'bougie'), true, 'chaque catégorie a sa propre séquence (C1)');
 
 -- Stabilité des codes ----------------------------------------------------
-create temp table codes_avant as select id, code from public.enveloppes;
+create temp table codes_avant as select id, code from public.enveloppes where evenement_id = :'ev';
 
 update public.recompenses set nom = 'Grand cru' where id = :'vin';
 select is(
@@ -163,6 +163,7 @@ select is((select statut::text from public.enveloppes where code = :'code_choco'
 
 -- RLS ------------------------------------------------------------------
 insert into public.donateurs (nom, telephone) values ('Cave Dupont', '0600000000') returning id as donateur \gset
+select count(*) as nb_donateurs from public.donateurs \gset
 
 select tests.se_connecter(:'benevole_id');
 select is_empty('select * from public.donateurs', 'un bénévole ne lit pas les donateurs');
@@ -183,7 +184,7 @@ select is((select statut::text from public.enveloppes where code = :'code_choco'
 select is((select donateur_id from public.recompenses where id = :'plaid'), null, 'un donateur choisi par un bénévole est ignoré');
 
 select tests.se_connecter(:'bureau_id');
-select is((select count(*)::int from public.donateurs), 1, 'le bureau lit les donateurs');
+select is((select count(*)::int from public.donateurs), :nb_donateurs, 'le bureau lit tous les donateurs');
 select tests.se_deconnecter();
 
 select * from finish();

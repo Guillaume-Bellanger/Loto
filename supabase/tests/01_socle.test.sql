@@ -6,6 +6,10 @@ select tests.creer_membre('bureau@test.fr', 'bureau', 'Bureau') as bureau_id \gs
 select tests.creer_membre('benevole@test.fr', 'benevole', 'Bénévole') as benevole_id \gset
 select tests.creer_membre('nouveau@test.fr', null) as nouveau_id \gset
 
+-- Indépendant des données déjà présentes : seul le bureau de test reste actif (annulé par le rollback).
+update public.profils set actif = false where role = 'bureau' and id <> :'bureau_id';
+select count(*) as nb_profils from public.profils \gset
+
 -- Invitation initiale refusée quand un bureau existe déjà
 select throws_ok(
   $$ select public.creer_invitation_initiale() $$,
@@ -43,7 +47,7 @@ select tests.se_deconnecter();
 
 -- Bureau : création d'invitation ---------------------------------------
 select tests.se_connecter(:'bureau_id');
-select is((select count(*) from public.profils)::int, 2, 'le bureau voit tous les profils');
+select is((select count(*) from public.profils)::int, :nb_profils, 'le bureau voit tous les profils');
 select public.creer_invitation('benevole', 'Pour Martine', 7) as token \gset
 select tests.se_deconnecter();
 
