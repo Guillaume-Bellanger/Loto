@@ -7,12 +7,14 @@ const ENTREES: Entree[] = [
   { href: "/remise", titre: "Remise des lots", detail: "Scanner ou saisir le code d'une enveloppe" },
   { href: "/tableau-de-bord", titre: "Tableau de bord", detail: "Lots reçus, enveloppes imprimées et remises" },
   { href: "/loto", titre: "Loto", detail: "Parties, lots à annoncer, vente des cartons" },
+  { href: "/buvette", titre: "Buvette", detail: "Caisse, stock et liste de courses" },
+  { href: "/repas", titre: "Repas", detail: "Réservations et accueil des convives" },
   { href: "/recompenses", titre: "Récompenses", detail: "Saisir les lots reçus pour la tombola et le loto" },
   { href: "/enveloppes/planche", titre: "Impression", detail: "Planche des papiers à glisser dans les enveloppes", bureau: true },
   { href: "/enveloppes/controle", titre: "Liste de contrôle", detail: "Code, récompense, catégorie, statut", bureau: true },
   { href: "/donateurs", titre: "Donateurs", detail: "Qui a donné quoi, remerciements", bureau: true },
   { href: "/membres", titre: "Membres", detail: "Inviter des bénévoles, gérer les accès", bureau: true },
-  { href: "/reglages", titre: "Réglages", detail: "Événement, prix, catégories et mots-clés", bureau: true },
+  { href: "/reglages", titre: "Réglages", detail: "Événement, prix, catégories, formules de cartons", bureau: true },
 ];
 
 export default async function Accueil({ searchParams }: PageProps<"/">) {
