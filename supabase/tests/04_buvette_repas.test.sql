@@ -1,5 +1,5 @@
 begin;
-select plan(37);
+select plan(40);
 
 -- Préparation -----------------------------------------------------------
 select tests.creer_membre('bureau5@test.fr', 'bureau', 'Alice') as bureau_id \gset
@@ -152,14 +152,24 @@ select is(
     where proname = 'liste_arrivees' and pronamespace = 'public'::regnamespace and a.nom in ('telephone', 'email', 'notes')),
   0, 'la liste d''arrivée ne contient ni téléphone, ni mail, ni notes'
 );
+select throws_like(
+  format('select public.pointer_arrivee(%L, false, %L)', :'resa', 'especes'),
+  '%pointage de l''arrivée%', 'pas de paiement sans pointer l''arrivée'
+);
 select is(public.pointer_arrivee(:'resa', true, 'especes'), true, 'pointer une arrivée avec paiement sur place');
+select is(public.pointer_arrivee(:'resa', false), true, 'dépointer une arrivée par erreur');
+select is(public.pointer_arrivee(:'resa', true), true, 'pointer à nouveau');
 select results_eq(
   'select arrive, paye from public.liste_arrivees()',
   $$ values (true, true) $$,
   'la réservation est arrivée et payée'
 );
 select tests.se_deconnecter();
-select is((select mode_paiement::text from public.reservations where id = :'resa'), 'especes', 'le mode de paiement sur place est noté');
+select results_eq(
+  format('select mode_paiement::text, paye_par_nom, paye_le is not null from public.reservations where id = %L', :'resa'),
+  $$ values ('especes'::text, 'Bruno'::text, true) $$,
+  'le paiement sur place est noté avec qui l''a encaissé, et le dépointage ne l''a pas effacé'
+);
 
 select * from finish();
 rollback;

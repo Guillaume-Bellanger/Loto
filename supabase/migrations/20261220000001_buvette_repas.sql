@@ -322,6 +322,9 @@ create table public.reservations (
   montant_cents integer not null default 0 check (montant_cents >= 0),
   paye boolean not null default false,
   mode_paiement public.mode_paiement,
+  -- Qui a noté le paiement, et quand (bureau à la saisie, ou accueil à l'arrivée).
+  paye_le timestamptz,
+  paye_par_nom text,
   notes text check (length(notes) <= 1000),
   arrive boolean not null default false,
   arrive_le timestamptz,
@@ -380,6 +383,7 @@ declare
   v_quantite integer;
   v_couverts integer := 0;
   v_montant integer := 0;
+  v_nom text;
 begin
   if not public.est_bureau() then
     raise exception 'Accès refusé.' using errcode = '42501';
@@ -412,16 +416,23 @@ begin
     raise exception 'Indiquez au moins un couvert.' using errcode = 'P0001';
   end if;
 
+  select nom into v_nom from public.profils where id = auth.uid();
+
   if v_id is null then
-    insert into public.reservations (evenement_id, nom, telephone, email, couverts, montant_cents, paye, mode_paiement, notes, cree_par)
+    insert into public.reservations (evenement_id, nom, telephone, email, couverts, montant_cents, paye, mode_paiement,
+                                     paye_le, paye_par_nom, notes, cree_par)
     values (v_evenement, trim(p_nom), nullif(trim(p_telephone), ''), nullif(trim(p_email), ''), v_couverts, v_montant,
-            p_paye, case when p_paye then p_mode end, nullif(trim(p_notes), ''), auth.uid())
+            p_paye, case when p_paye then p_mode end, case when p_paye then now() end, case when p_paye then v_nom end,
+            nullif(trim(p_notes), ''), auth.uid())
     returning id into v_id;
   else
     update public.reservations
        set nom = trim(p_nom), telephone = nullif(trim(p_telephone), ''), email = nullif(trim(p_email), ''),
            couverts = v_couverts, montant_cents = v_montant, paye = p_paye,
-           mode_paiement = case when p_paye then p_mode end, notes = nullif(trim(p_notes), ''), modifie_le = now()
+           mode_paiement = case when p_paye then p_mode end,
+           paye_le = case when not p_paye then null when paye then paye_le else now() end,
+           paye_par_nom = case when not p_paye then null when paye then paye_par_nom else v_nom end,
+           notes = nullif(trim(p_notes), ''), modifie_le = now()
      where id = v_id and evenement_id = v_evenement;
     if not found then
       raise exception 'Réservation introuvable.' using errcode = 'P0001';
@@ -472,7 +483,9 @@ $$;
 revoke execute on function public.liste_arrivees() from public, anon;
 grant execute on function public.liste_arrivees() to authenticated;
 
--- Pointage à l'arrivée (membres). Avec p_mode, une réservation non payée est notée payée sur place.
+-- Pointage à l'arrivée (membres). Avec p_mode, une réservation non payée est notée payée sur place,
+-- seulement au moment du pointage, avec le nom de la personne qui encaisse. Dépointer (erreur de ligne)
+-- ne touche jamais au paiement : seul le bureau corrige un paiement, depuis la fiche de réservation.
 create function public.pointer_arrivee(p_reservation_id uuid, p_arrive boolean, p_mode public.mode_paiement default null)
 returns boolean
 language plpgsql
@@ -485,6 +498,9 @@ begin
   if not public.est_membre() then
     raise exception 'Accès refusé.' using errcode = '42501';
   end if;
+  if p_mode is not null and not p_arrive then
+    raise exception 'Le paiement sur place se note au pointage de l''arrivée.' using errcode = 'P0001';
+  end if;
   select nom into v_nom from public.profils where id = auth.uid();
   update public.reservations
      set arrive = p_arrive,
@@ -492,6 +508,8 @@ begin
          arrive_par_nom = case when p_arrive then coalesce(arrive_par_nom, v_nom) end,
          paye = paye or p_mode is not null,
          mode_paiement = case when not paye and p_mode is not null then p_mode else mode_paiement end,
+         paye_le = case when not paye and p_mode is not null then now() else paye_le end,
+         paye_par_nom = case when not paye and p_mode is not null then v_nom else paye_par_nom end,
          modifie_le = now()
    where id = p_reservation_id and evenement_id = public.evenement_courant();
   return found;
