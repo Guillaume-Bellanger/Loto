@@ -5,8 +5,9 @@ type Entree = { href: string; titre: string; detail: string; bureau?: boolean; b
 
 const ENTREES: Entree[] = [
   { href: "/remise", titre: "Remise des lots", detail: "Scanner ou saisir le code d'une enveloppe", bientot: true },
-  { href: "/recompenses", titre: "Récompenses", detail: "Saisir les lots reçus pour la tombola et le loto", bientot: true },
+  { href: "/recompenses", titre: "Récompenses", detail: "Saisir les lots reçus pour la tombola et le loto" },
   { href: "/membres", titre: "Membres", detail: "Inviter des bénévoles, gérer les accès", bureau: true },
+  { href: "/reglages", titre: "Réglages", detail: "Événement, prix, catégories et mots-clés", bureau: true },
 ];
 
 export default async function Accueil({ searchParams }: PageProps<"/">) {
