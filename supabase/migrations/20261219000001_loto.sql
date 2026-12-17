@@ -31,7 +31,11 @@ begin
   if not public.est_membre() then
     raise exception 'Accès refusé.' using errcode = '42501';
   end if;
-  update public.parties set terminee = p_terminee where id = p_partie_id;
+  update public.parties set terminee = p_terminee
+   where id = p_partie_id and evenement_id = public.evenement_courant();
+  if not found then
+    raise exception 'Partie introuvable dans l''événement en cours.' using errcode = 'P0001';
+  end if;
 end;
 $$;
 
@@ -225,13 +229,15 @@ begin
      set remis = true, remis_le = now(), remis_par = auth.uid(), remis_par_nom = v_nom,
          gagnant = nullif(trim(left(p_gagnant, 120)), '')
    where id = p_lot_id and not remis
+     and partie_id in (select p.id from public.parties p where p.evenement_id = public.evenement_courant())
   returning * into l;
 
   if found then
     return jsonb_build_object('statut', 'ok', 'remis_le', l.remis_le, 'remis_par_nom', l.remis_par_nom);
   end if;
 
-  select * into l from public.lots_partie where id = p_lot_id;
+  select lp.* into l from public.lots_partie lp join public.parties p on p.id = lp.partie_id
+   where lp.id = p_lot_id and p.evenement_id = public.evenement_courant();
   if found then
     return jsonb_build_object('statut', 'deja_remis', 'remis_le', l.remis_le, 'remis_par_nom', l.remis_par_nom, 'gagnant', l.gagnant);
   end if;
@@ -393,6 +399,8 @@ begin
       raise exception 'Quantité invalide.' using errcode = 'P0001';
     end if;
     if p_caisse = 'cartons' then
+      -- Une formule désactivée reste acceptée : la vente a pu être faite hors ligne avant la désactivation.
+      -- Le prix vient toujours de la base, jamais du téléphone.
       select * into v_formule from public.formules_cartons where id = (v_ligne ->> 'formule_id')::uuid;
       if not found then
         raise exception 'Formule de cartons inconnue.' using errcode = 'P0001';

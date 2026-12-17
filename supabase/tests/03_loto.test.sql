@@ -1,5 +1,5 @@
 begin;
-select plan(30);
+select plan(32);
 
 -- Préparation -----------------------------------------------------------
 select tests.creer_membre('bureau3@test.fr', 'bureau', 'Alice') as bureau_id \gset
@@ -23,6 +23,8 @@ values (:'autre_ev', 'Friteuse', :'cat_h', 1, 'loto') returning id as friteuse \
 
 insert into public.parties (evenement_id, numero, nom) values (:'ev', 1, 'Partie 1') returning id as p1 \gset
 insert into public.parties (evenement_id, numero, nom) values (:'ev', 2, 'Partie enfants') returning id as p2 \gset
+insert into public.parties (evenement_id, numero) values (:'autre_ev', 1) returning id as p_autre \gset
+insert into public.lots_partie (partie_id, recompense_id, rang) values (:'p_autre', :'friteuse', 'quine') returning id as lot_autre \gset
 
 -- Affectation des lots ----------------------------------------------------
 select lives_ok(
@@ -84,6 +86,8 @@ select tests.se_connecter(:'benevole2_id');
 select is(public.remettre_lot(:'lot1', 'Autre') ->> 'statut', 'deja_remis', 'un lot ne peut pas être remis deux fois');
 select is(public.remettre_lot(:'lot1') ->> 'remis_par_nom', 'Bruno', 'la seconde tentative renvoie qui l''a remis');
 select lives_ok(format('select public.terminer_partie(%L)', :'p1'), 'un bénévole peut terminer une partie');
+select throws_like(format('select public.terminer_partie(%L)', :'p_autre'), '%introuvable%', 'pas de partie d''un autre événement');
+select is(public.remettre_lot(:'lot_autre') ->> 'statut', 'inconnu', 'un lot d''un autre événement ne peut pas être remis');
 select tests.se_deconnecter();
 select is((select terminee from public.parties where id = :'p1'), true, 'la partie est terminée');
 
