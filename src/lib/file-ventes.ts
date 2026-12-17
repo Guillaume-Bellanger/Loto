@@ -5,7 +5,8 @@
  * et ne compte pas la vente deux fois.
  */
 
-export type LigneEnAttente = { formule_id: string; quantite: number; libelle: string; prix_cents: number };
+/** article_id : formule de cartons ou produit de la buvette, selon la caisse. */
+export type LigneEnAttente = { article_id: string; quantite: number; libelle: string; prix_cents: number };
 
 export type VenteEnAttente = {
   client_id: string;

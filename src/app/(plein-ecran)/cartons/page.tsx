@@ -1,6 +1,6 @@
+import { Caisse } from "@/components/caisse";
 import { lireContexte } from "@/lib/contexte";
 import { creerClientServeur } from "@/lib/supabase/server";
-import { CaisseCartons } from "./caisse";
 
 export const metadata = { title: "Vente des cartons" };
 
@@ -13,5 +13,15 @@ export default async function PageCartons() {
     .eq("actif", true)
     .order("ordre")
     .order("prix_cents");
-  return <CaisseCartons evenement={evenement?.nom ?? null} formules={formules ?? []} />;
+  return (
+    <Caisse
+      caisse="cartons"
+      titre="Vente des cartons"
+      retour="/loto"
+      evenement={evenement?.nom ?? null}
+      articles={(formules ?? []).map((f) => ({ id: f.id, nom: f.nom, prix_cents: f.prix_cents, unites: f.nb_cartons }))}
+      aucunArticle="Aucune formule de cartons. Le bureau les ajoute dans Réglages, section Formules de cartons."
+      unite={["carton", "cartons"]}
+    />
+  );
 }

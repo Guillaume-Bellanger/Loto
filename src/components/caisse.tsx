@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   nouvelleVente,
@@ -13,21 +14,55 @@ import {
 import { centimesVersEuros } from "@/lib/montants";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 
-type Formule = { id: string; nom: string; nb_cartons: number; prix_cents: number };
+/** Un bouton de caisse : formule de cartons ou produit de la buvette. */
+export type Article = {
+  id: string;
+  nom: string;
+  prix_cents: number;
+  /** Petit texte sous le nom (stock restant, etc.). */
+  detail?: string;
+  /** Le détail est une alerte (stock bas). */
+  alerte?: boolean;
+  /** Regroupement à l'écran (catégorie), dans l'ordre d'arrivée. */
+  groupe?: string;
+  /** Classe de couleur de bordure (catégorie). */
+  bord?: string;
+  /** Unités comptées dans le total (cartons) ; absent = rien à compter. */
+  unites?: number;
+};
 type Mode = VenteEnAttente["mode"];
 type Historique = VenteEnAttente & { etat: "attente" | "enregistree" | "annulee" | "refusee"; id?: string; message?: string };
 
 const NOM_MODE: Record<Mode, string> = { cb: "CB", especes: "espèces", cheque: "chèque" };
 const heure = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
 const BILLETS = [500, 1000, 2000, 5000];
-const CLE_HISTORIQUE = "caisse-cartons-historique";
 
 /** Erreurs définitives (la vente ne passera jamais) ; tout le reste est réessayé plus tard. */
 function estRejet(code: string | undefined) {
   return !!code && (code === "P0001" || code.startsWith("22") || code.startsWith("23"));
 }
 
-export function CaisseCartons({ evenement, formules }: { evenement: string | null; formules: Formule[] }) {
+export function Caisse({
+  caisse,
+  titre,
+  retour,
+  evenement,
+  articles,
+  aucunArticle,
+  unite,
+}: {
+  caisse: VenteEnAttente["caisse"];
+  titre: string;
+  retour: string;
+  evenement: string | null;
+  articles: Article[];
+  /** Message quand il n'y a encore aucun article. */
+  aucunArticle: string;
+  /** Nom de l'unité comptée, au singulier et au pluriel (ex. carton, cartons). */
+  unite?: [string, string];
+}) {
+  const router = useRouter();
+  const cleHistorique = `caisse-${caisse}-historique`;
   const supabase = useMemo(() => creerClientNavigateur(), []);
   const stockage = useRef<Stockage | null>(null);
   const envoiEnCours = useRef(false);
@@ -40,11 +75,15 @@ export function CaisseCartons({ evenement, formules }: { evenement: string | nul
   const [enLigne, setEnLigne] = useState(true);
   const [message, setMessage] = useState<{ type: "ok" | "alerte"; texte: string } | null>(null);
 
-  const lignes = formules
-    .filter((f) => panier[f.id])
-    .map((f) => ({ formule_id: f.id, quantite: panier[f.id], libelle: f.nom, prix_cents: f.prix_cents, nb: f.nb_cartons }));
+  const lignes = articles
+    .filter((a) => panier[a.id])
+    .map((a) => ({ article_id: a.id, quantite: panier[a.id], libelle: a.nom, prix_cents: a.prix_cents, nb: a.unites ?? 0 }));
   const total = lignes.reduce((n, l) => n + l.prix_cents * l.quantite, 0);
-  const cartons = lignes.reduce((n, l) => n + l.nb * l.quantite, 0);
+  const unites = lignes.reduce((n, l) => n + l.nb * l.quantite, 0);
+  const texteUnites = unite && unites > 0 ? `${unites} ${unites > 1 ? unite[1] : unite[0]}` : "";
+  // Regroupement fait main : Map.groupBy manque sur les iPhone d'avant iOS 17.4.
+  const groupes = new Map<string, Article[]>();
+  for (const a of articles) groupes.set(a.groupe ?? "", [...(groupes.get(a.groupe ?? "") ?? []), a]);
 
   const envoyer = useCallback(
     async (v: VenteEnAttente): Promise<ResultatEnvoi> => {
@@ -53,7 +92,7 @@ export function CaisseCartons({ evenement, formules }: { evenement: string | nul
         p_client_id: v.client_id,
         p_caisse: v.caisse,
         p_mode: v.mode,
-        p_lignes: v.lignes.map((l) => ({ formule_id: l.formule_id, quantite: l.quantite })),
+        p_lignes: v.lignes.map((l) => ({ [v.caisse === "cartons" ? "formule_id" : "produit_id"]: l.article_id, quantite: l.quantite })),
         p_vendu_le: v.vendu_le,
       });
       if (error) return estRejet(error.code) ? { statut: "rejet", message: error.message } : { statut: "reseau" };
@@ -70,6 +109,8 @@ export function CaisseCartons({ evenement, formules }: { evenement: string | nul
       const r = await viderFile(s, envoyer);
       setEnAttente(r.restantes);
       for (const e of r.envoyees) idsServeur.current.set(e.client_id, e.id);
+      // Rafraîchit les données de la page (stock restant).
+      if (r.envoyees.length) router.refresh();
       if (r.envoyees.length || r.rejetees.length) {
         setHistorique((h) =>
           h.map((v) => {
@@ -89,7 +130,7 @@ export function CaisseCartons({ evenement, formules }: { evenement: string | nul
     } finally {
       envoiEnCours.current = false;
     }
-  }, [envoyer]);
+  }, [envoyer, router]);
 
   // Historique gardé le temps de l'onglet (survit à un rechargement).
   const restaure = useRef(false);
@@ -97,7 +138,7 @@ export function CaisseCartons({ evenement, formules }: { evenement: string | nul
     if (!restaure.current) {
       restaure.current = true;
       try {
-        const h = JSON.parse(sessionStorage.getItem(CLE_HISTORIQUE) ?? "[]") as Historique[];
+        const h = JSON.parse(sessionStorage.getItem(cleHistorique) ?? "[]") as Historique[];
         for (const v of h) if (v.id) idsServeur.current.set(v.client_id, v.id);
         // Après le premier rendu, pour ne pas dérouter l'hydratation.
         if (h.length) queueMicrotask(() => setHistorique(h));
@@ -106,8 +147,8 @@ export function CaisseCartons({ evenement, formules }: { evenement: string | nul
       }
       return;
     }
-    sessionStorage.setItem(CLE_HISTORIQUE, JSON.stringify(historique));
-  }, [historique]);
+    sessionStorage.setItem(cleHistorique, JSON.stringify(historique));
+  }, [historique, cleHistorique]);
 
   // File locale, réseau, envoi régulier et écran allumé.
   useEffect(() => {
@@ -148,9 +189,9 @@ export function CaisseCartons({ evenement, formules }: { evenement: string | nul
   async function encaisser(mode: Mode) {
     if (!lignes.length) return;
     const vente = nouvelleVente(
-      "cartons",
+      caisse,
       mode,
-      lignes.map(({ formule_id, quantite, libelle, prix_cents }) => ({ formule_id, quantite, libelle, prix_cents })),
+      lignes.map(({ article_id, quantite, libelle, prix_cents }) => ({ article_id, quantite, libelle, prix_cents })),
     );
     if (stockage.current) {
       try {
@@ -163,7 +204,7 @@ export function CaisseCartons({ evenement, formules }: { evenement: string | nul
     setPanier({});
     setEspeces(false);
     setRecu(null);
-    setMessage({ type: "ok", texte: `Vente de ${centimesVersEuros(vente.total_cents)} en ${NOM_MODE[mode]}, ${cartons} carton${cartons > 1 ? "s" : ""}.` });
+    setMessage({ type: "ok", texte: `Vente de ${centimesVersEuros(vente.total_cents)} en ${NOM_MODE[mode]}${texteUnites ? `, ${texteUnites}` : ""}.` });
 
     if (stockage.current) {
       setEnAttente((n) => n + 1);
@@ -220,7 +261,7 @@ export function CaisseCartons({ evenement, formules }: { evenement: string | nul
   return (
     <div className="flex min-h-dvh flex-col bg-fond">
       <header className="flex items-center gap-3 bg-encre px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-papier">
-        <Link href="/loto" className="flex min-h-11 items-center font-bold underline">
+        <Link href={retour} className="flex min-h-11 items-center font-bold underline">
           Quitter
         </Link>
         <span className="flex-1 truncate text-sm">{evenement ?? "Aucun événement"}</span>
@@ -232,43 +273,49 @@ export function CaisseCartons({ evenement, formules }: { evenement: string | nul
 
       {!evenement ? (
         <p className="m-6 rounded-bouton bg-papier p-4">Aucun événement en cours. Le bureau le choisit dans les réglages.</p>
-      ) : formules.length === 0 ? (
-        <p className="m-6 rounded-bouton bg-papier p-4">
-          Aucune formule de cartons. Le bureau les ajoute dans Réglages, section Formules de cartons.
-        </p>
+      ) : articles.length === 0 ? (
+        <p className="m-6 rounded-bouton bg-papier p-4">{aucunArticle}</p>
       ) : (
         <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 p-4">
-          <h1 className="sr-only">Vente des cartons</h1>
-          <div className="grid grid-cols-2 gap-3">
-            {formules.map((f) => (
-              <div key={f.id} className="relative">
-                <button
-                  type="button"
-                  onClick={() => modifier(f.id, 1)}
-                  className="flex min-h-24 w-full flex-col items-start justify-between rounded-bouton border-2 border-encre bg-papier p-3 text-left active:bg-ticket"
-                >
-                  <span className="text-lg leading-tight font-bold text-encre">{f.nom}</span>
-                  <span className="font-code text-xl font-bold">{centimesVersEuros(f.prix_cents)}</span>
-                </button>
-                {panier[f.id] > 0 && (
-                  <span className="pointer-events-none absolute -top-2 -right-2 flex size-9 items-center justify-center rounded-full bg-encre font-code text-lg font-bold text-papier">
-                    {panier[f.id]}
-                  </span>
-                )}
+          <h1 className="sr-only">{titre}</h1>
+          {[...groupes].map(([groupe, liste]) => (
+            <section key={groupe} aria-label={groupe || undefined} className="flex flex-col gap-2">
+              {groupe && <h2 className="font-bold text-doux">{groupe}</h2>}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {liste.map((a) => (
+                  <div key={a.id} className="relative">
+                    <button
+                      type="button"
+                      onClick={() => modifier(a.id, 1)}
+                      className={`flex min-h-24 w-full flex-col items-start justify-between gap-1 rounded-bouton border-2 bg-papier p-3 text-left active:bg-ticket ${a.bord ? `border-l-[10px] ${a.bord}` : "border-encre"}`}
+                    >
+                      <span className="text-lg leading-tight font-bold text-encre">{a.nom}</span>
+                      <span className="flex w-full items-baseline justify-between gap-2">
+                        <span className="font-code text-xl font-bold">{centimesVersEuros(a.prix_cents)}</span>
+                        {a.detail && <span className={`text-sm ${a.alerte ? "font-bold text-alerte" : "text-doux"}`}>{a.detail}</span>}
+                      </span>
+                    </button>
+                    {panier[a.id] > 0 && (
+                      <span className="pointer-events-none absolute -top-2 -right-2 flex size-9 items-center justify-center rounded-full bg-encre font-code text-lg font-bold text-papier">
+                        {panier[a.id]}
+                      </span>
+                    )}
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+            </section>
+          ))}
 
           <section aria-label="Panier" className="ticket flex flex-col gap-2 p-4">
             {lignes.length === 0 ? (
-              <p className="text-center text-doux">Touchez une formule pour l&apos;ajouter.</p>
+              <p className="text-center text-doux">Touchez un article pour l&apos;ajouter.</p>
             ) : (
               <ul className="flex flex-col gap-1">
                 {lignes.map((l) => (
-                  <li key={l.formule_id} className="flex items-center gap-2">
+                  <li key={l.article_id} className="flex items-center gap-2">
                     <button
                       type="button"
-                      onClick={() => modifier(l.formule_id, -1)}
+                      onClick={() => modifier(l.article_id, -1)}
                       className="flex size-11 items-center justify-center rounded-full border-2 border-encre text-2xl font-bold"
                       aria-label={`Retirer un ${l.libelle}`}
                     >
@@ -284,7 +331,7 @@ export function CaisseCartons({ evenement, formules }: { evenement: string | nul
             )}
             <p className="flex items-baseline justify-between border-t-2 border-dashed border-encre/40 pt-2">
               <span className="font-bold">
-                Total{cartons > 0 && `, ${cartons} carton${cartons > 1 ? "s" : ""}`}
+                Total{texteUnites && `, ${texteUnites}`}
               </span>
               <span className="font-code text-4xl font-bold text-encre">{centimesVersEuros(total)}</span>
             </p>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { nouvelleVente, stockageMemoire, viderFile, type ResultatEnvoi, type VenteEnAttente } from "@/lib/file-ventes";
 
-const ligne = { formule_id: "f1", quantite: 2, libelle: "1 carton", prix_cents: 500 };
+const ligne = { article_id: "f1", quantite: 2, libelle: "1 carton", prix_cents: 500 };
 
 function vente(n: number): VenteEnAttente {
   return nouvelleVente("cartons", "especes", [ligne], new Date(2027, 2, 20, 14, n), () => `id-${n}`);
@@ -25,7 +25,7 @@ function fauxServeur() {
 
 describe("file des ventes hors ligne", () => {
   it("calcule le total et garde un identifiant unique par vente", () => {
-    const v = nouvelleVente("cartons", "cb", [ligne, { ...ligne, formule_id: "f3", quantite: 1, prix_cents: 1200 }]);
+    const v = nouvelleVente("cartons", "cb", [ligne, { ...ligne, article_id: "f3", quantite: 1, prix_cents: 1200 }]);
     expect(v.total_cents).toBe(2200);
     expect(v.client_id).toMatch(/^[0-9a-f-]{36}$/);
     expect(nouvelleVente("cartons", "cb", [ligne]).client_id).not.toBe(v.client_id);

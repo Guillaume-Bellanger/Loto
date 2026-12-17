@@ -17,6 +17,11 @@
   --color-ok-fond: #e3f4e8;
   --color-alerte: #c8102e;
   --color-alerte-fond: #fde7ea;
+  /* Catégories de la buvette */
+  --color-boissons: #0b6e99;
+  --color-sale: #b4540a;
+  --color-sucre: #a0306b;
+  --color-repas: #1e7b3c;
 
   --font-sans: var(--police-texte), system-ui, sans-serif;
   --font-code: var(--police-code), ui-monospace, monospace;
