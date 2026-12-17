@@ -1,0 +1,49 @@
+import Link from "next/link";
+import { exigerMembre } from "@/lib/auth";
+
+type Entree = { href: string; titre: string; detail: string; bureau?: boolean; bientot?: boolean };
+
+const ENTREES: Entree[] = [
+  { href: "/remise", titre: "Remise des lots", detail: "Scanner ou saisir le code d'une enveloppe", bientot: true },
+  { href: "/recompenses", titre: "Récompenses", detail: "Saisir les lots reçus pour la tombola et le loto", bientot: true },
+  { href: "/membres", titre: "Membres", detail: "Inviter des bénévoles, gérer les accès", bureau: true },
+];
+
+export default async function Accueil({ searchParams }: PageProps<"/">) {
+  const membre = await exigerMembre();
+  const { raison } = await searchParams;
+  const entrees = ENTREES.filter((e) => !e.bureau || membre.role === "bureau");
+
+  return (
+    <>
+      <h1 className="text-2xl font-bold text-encre">Bonjour {membre.nom}</h1>
+      {raison === "bureau" && (
+        <p role="alert" className="rounded-bouton bg-alerte-fond p-3 font-bold text-alerte">
+          Cette page est réservée au bureau.
+        </p>
+      )}
+      <nav aria-label="Menu principal">
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {entrees.map((e) => (
+            <li key={e.href}>
+              {e.bientot ? (
+                <div className="flex min-h-24 flex-col justify-center rounded-bouton border-2 border-dashed border-trait p-4 text-doux">
+                  <span className="text-lg font-bold">{e.titre}</span>
+                  <span>Bientôt disponible</span>
+                </div>
+              ) : (
+                <Link
+                  href={e.href}
+                  className="flex min-h-24 flex-col justify-center rounded-bouton bg-papier p-4 shadow-[inset_0_0_0_2px_var(--color-trait)] active:bg-fond"
+                >
+                  <span className="text-lg font-bold text-encre">{e.titre}</span>
+                  <span className="text-doux">{e.detail}</span>
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </>
+  );
+}
