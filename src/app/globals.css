@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+/*
+  Identité : le ticket de tombola. Bleu encre de tampon, papier blanc, jaune ticket.
+  Contrastes élevés pour une lecture en plein jour. Cibles tactiles de 56 px minimum.
+*/
+@theme {
+  --color-encre: #1b2a6b;
+  --color-encre-clair: #2f43a0;
+  --color-texte: #14193a;
+  --color-doux: #5a6285;
+  --color-fond: #eef1f6;
+  --color-papier: #ffffff;
+  --color-trait: #c9cfe0;
+  --color-ticket: #ffd23f;
+  --color-ok: #1e7b3c;
+  --color-ok-fond: #e3f4e8;
+  --color-alerte: #c8102e;
+  --color-alerte-fond: #fde7ea;
+
+  --font-sans: var(--police-texte), system-ui, sans-serif;
+  --font-code: var(--police-code), ui-monospace, monospace;
+
+  --radius-bouton: 0.875rem;
+  --spacing-cible: 3.5rem;
+}
+
+@layer base {
+  html {
+    accent-color: var(--color-encre);
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+  body {
+    background: var(--color-fond);
+    color: var(--color-texte);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-encre-clair);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .bouton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: var(--spacing-cible);
+    padding-inline: 1.25rem;
+    border-radius: var(--radius-bouton);
+    font-weight: 700;
+    font-size: 1.125rem;
+    background: var(--color-encre);
+    color: var(--color-papier);
+    transition: transform 80ms ease-out, background-color 120ms;
+  }
+  .bouton:active {
+    transform: scale(0.98);
+  }
+  .bouton:disabled {
+    opacity: 0.5;
+  }
+  .bouton-secondaire {
+    background: var(--color-papier);
+    color: var(--color-encre);
+    box-shadow: inset 0 0 0 2px var(--color-encre);
+  }
+  .champ {
+    width: 100%;
+    min-height: var(--spacing-cible);
+    padding-inline: 1rem;
+    border-radius: var(--radius-bouton);
+    border: 2px solid var(--color-trait);
+    background: var(--color-papier);
+    font-size: 1.125rem;
+  }
+  .champ:focus {
+    border-color: var(--color-encre);
+    outline: none;
+  }
+
+  /* Le ticket : bord dentelé à gauche et à droite, comme un ticket détaché d'un carnet. */
+  .ticket {
+    --dent: 7px;
+    position: relative;
+    background: var(--color-ticket);
+    color: var(--color-texte);
+    border-radius: 0.5rem;
+    mask:
+      radial-gradient(circle var(--dent) at left, #0000 98%, #000) left / 51% calc(var(--dent) * 3) repeat-y,
+      radial-gradient(circle var(--dent) at right, #0000 98%, #000) right / 51% calc(var(--dent) * 3) repeat-y;
+  }
+}
