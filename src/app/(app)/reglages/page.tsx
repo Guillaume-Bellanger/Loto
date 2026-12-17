@@ -1,9 +1,9 @@
 import { exigerBureau } from "@/lib/auth";
 import { lireContexte } from "@/lib/contexte";
-import { centimesVersSaisie } from "@/lib/montants";
+import { centimesVersEuros, centimesVersSaisie } from "@/lib/montants";
 import { creerClientServeur } from "@/lib/supabase/server";
 import { Champ, Formulaire } from "@/components/formulaire";
-import { choisirEvenement, enregistrerCategorie, enregistrerEvenement, enregistrerSeuil } from "./actions";
+import { choisirEvenement, enregistrerCategorie, enregistrerEvenement, enregistrerFormule, enregistrerSeuil } from "./actions";
 import { MotsCles } from "./mots-cles";
 
 export const metadata = { title: "Réglages" };
@@ -13,6 +13,7 @@ export default async function PageReglages() {
   const { evenement, seuilSuperLotCents, categories } = await lireContexte();
   const supabase = await creerClientServeur();
   const { data: evenements } = await supabase.from("evenements").select("id, nom, date_evenement").order("cree_le", { ascending: false });
+  const { data: formules } = await supabase.from("formules_cartons").select("*").order("ordre").order("prix_cents");
   const triees = categories.toSorted((a, b) => a.priorite - b.priorite || a.lettre.localeCompare(b.lettre));
 
   return (
@@ -60,6 +61,43 @@ export default async function PageReglages() {
             <input id="seuil" name="seuil" inputMode="decimal" defaultValue={centimesVersSaisie(seuilSuperLotCents)} className="champ" />
           </Champ>
         </Formulaire>
+      </section>
+
+      <section className="flex flex-col gap-4">
+        <h2 className="text-xl font-bold text-encre">Formules de cartons</h2>
+        <p className="text-doux">
+          Ce sont les boutons de la caisse des cartons. Une formule désactivée n&apos;apparaît plus à la caisse ; les ventes déjà
+          faites gardent leur prix.
+        </p>
+        <ul className="flex flex-col gap-3">
+          {(formules ?? []).map((fo) => (
+            <li key={fo.id} className="rounded-bouton bg-papier p-4">
+              <details>
+                <summary className="flex min-h-11 cursor-pointer items-center gap-3">
+                  <span className={`text-lg font-bold ${fo.actif ? "" : "text-doux line-through"}`}>{fo.nom}</span>
+                  <span className="ml-auto text-doux">
+                    {fo.nb_cartons} carton{fo.nb_cartons > 1 ? "s" : ""}, {centimesVersEuros(fo.prix_cents)}
+                    {fo.actif ? "" : ", désactivée"}
+                  </span>
+                </summary>
+                <Formulaire action={enregistrerFormule} className="mt-3 flex flex-col gap-3">
+                  <input type="hidden" name="id" value={fo.id} />
+                  <ChampsFormule prefixe={fo.id} nom={fo.nom} nb={fo.nb_cartons} prix={fo.prix_cents} ordre={fo.ordre} />
+                  <label className="flex min-h-11 items-center gap-3 font-bold">
+                    <input type="checkbox" name="actif" defaultChecked={fo.actif} className="size-6" />
+                    Proposée à la caisse
+                  </label>
+                </Formulaire>
+              </details>
+            </li>
+          ))}
+        </ul>
+        <details className="rounded-bouton bg-papier p-4" open={!formules?.length}>
+          <summary className="min-h-11 cursor-pointer content-center font-bold text-encre">Ajouter une formule</summary>
+          <Formulaire action={enregistrerFormule} libelle="Ajouter la formule" className="mt-3 flex flex-col gap-3">
+            <ChampsFormule prefixe="nouvelle" ordre={(formules?.length ?? 0) + 1} />
+          </Formulaire>
+        </details>
       </section>
 
       <section className="flex flex-col gap-4">
@@ -145,5 +183,28 @@ function ChampsEvenement({
         <input id={`${prefixe}prix`} name="prix" inputMode="decimal" required defaultValue={prix != null ? centimesVersSaisie(prix) : ""} className="champ" />
       </Champ>
     </>
+  );
+}
+
+function ChampsFormule({ prefixe, nom, nb, prix, ordre }: { prefixe: string; nom?: string; nb?: number; prix?: number; ordre?: number }) {
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <div className="col-span-2">
+        <Champ label="Nom affiché" htmlFor={`${prefixe}-formule-nom`}>
+          <input id={`${prefixe}-formule-nom`} name="nom" required defaultValue={nom} placeholder="Plaque de 6 cartons" className="champ" />
+        </Champ>
+      </div>
+      <Champ label="Nombre de cartons" htmlFor={`${prefixe}-formule-nb`}>
+        <input id={`${prefixe}-formule-nb`} name="nb_cartons" inputMode="numeric" required defaultValue={nb} className="champ" />
+      </Champ>
+      <Champ label="Prix" aide="(en euros)" htmlFor={`${prefixe}-formule-prix`}>
+        <input id={`${prefixe}-formule-prix`} name="prix" inputMode="decimal" required defaultValue={prix != null ? centimesVersSaisie(prix) : ""} className="champ" />
+      </Champ>
+      <div className="col-span-2">
+        <Champ label="Ordre à la caisse" htmlFor={`${prefixe}-formule-ordre`}>
+          <input id={`${prefixe}-formule-ordre`} name="ordre" inputMode="numeric" defaultValue={ordre} className="champ" />
+        </Champ>
+      </div>
+    </div>
   );
 }

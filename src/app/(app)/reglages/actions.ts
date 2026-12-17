@@ -107,3 +107,25 @@ export async function supprimerMotCle(categorieId: string, mot: string) {
   await supabase.from("mots_cles").delete().eq("categorie_id", categorieId).eq("mot", mot);
   rafraichir();
 }
+
+export async function enregistrerFormule(_: EtatAction, f: FormData): Promise<EtatAction> {
+  await exigerBureau();
+  const id = texte(f, "id");
+  const nom = texte(f, "nom");
+  const nbCartons = Number(texte(f, "nb_cartons"));
+  const prix = eurosVersCentimes(texte(f, "prix"));
+  const ordre = Number(texte(f, "ordre") || "0");
+  if (!nom) return { erreur: "Indiquez le nom de la formule (exemple : 3 cartons)." };
+  if (!Number.isInteger(nbCartons) || nbCartons < 1 || nbCartons > 100) return { erreur: "Nombre de cartons invalide (de 1 à 100)." };
+  if (prix == null || Number.isNaN(prix) || prix <= 0) return { erreur: "Prix invalide (exemple : 5 ou 12,50)." };
+  if (!Number.isInteger(ordre)) return { erreur: "Ordre invalide (nombre entier)." };
+
+  const valeurs = { nom, nb_cartons: nbCartons, prix_cents: prix, ordre, actif: id ? f.get("actif") === "on" : true };
+  const supabase = await creerClientServeur();
+  const { error } = id
+    ? await supabase.from("formules_cartons").update(valeurs).eq("id", id)
+    : await supabase.from("formules_cartons").insert(valeurs);
+  if (error) return { erreur: "Enregistrement impossible." };
+  rafraichir();
+  return { ok: id ? "Formule enregistrée." : `Formule « ${nom} » ajoutée.` };
+}
