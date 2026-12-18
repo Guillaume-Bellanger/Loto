@@ -105,14 +105,14 @@ isOneToOne: false
                   ]
                 },"evenements": {
                   Row: {
-                    "cree_le": string,"date_evenement": string | null,"demo": boolean,"enveloppes_vendues": number | null,"id": string,"nom": string,"prix_enveloppe_cents": number,"type": string | null
+                    "cree_le": string,"date_evenement": string | null,"demo": boolean,"enveloppes_vendues": number | null,"id": string,"loto_hors_app_cents": number | null,"nom": string,"prix_enveloppe_cents": number,"type": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "cree_le"?: string,"date_evenement"?: string | null,"demo"?: boolean,"enveloppes_vendues"?: number | null,"id"?: string,"nom": string,"prix_enveloppe_cents"?: number,"type"?: string | null
+                    "cree_le"?: string,"date_evenement"?: string | null,"demo"?: boolean,"enveloppes_vendues"?: number | null,"id"?: string,"loto_hors_app_cents"?: number | null,"nom": string,"prix_enveloppe_cents"?: number,"type"?: string | null
                   }
                   Update: {
-                    "cree_le"?: string,"date_evenement"?: string | null,"demo"?: boolean,"enveloppes_vendues"?: number | null,"id"?: string,"nom"?: string,"prix_enveloppe_cents"?: number,"type"?: string | null
+                    "cree_le"?: string,"date_evenement"?: string | null,"demo"?: boolean,"enveloppes_vendues"?: number | null,"id"?: string,"loto_hors_app_cents"?: number | null,"nom"?: string,"prix_enveloppe_cents"?: number,"type"?: string | null
                   }
                   Relationships: [
                     

@@ -12,6 +12,7 @@ const ENTREES: Entree[] = [
   { href: "/recompenses", titre: "Récompenses", detail: "Saisir les lots reçus pour la tombola et le loto" },
   { href: "/enveloppes/planche", titre: "Impression", detail: "Planche des papiers à glisser dans les enveloppes", bureau: true },
   { href: "/enveloppes/controle", titre: "Liste de contrôle", detail: "Code, récompense, catégorie, statut", bureau: true },
+  { href: "/bilan", titre: "Bilan", detail: "Recettes, lots distribués, exports pour le trésorier", bureau: true },
   { href: "/donateurs", titre: "Donateurs", detail: "Qui a donné quoi, remerciements", bureau: true },
   { href: "/membres", titre: "Membres", detail: "Inviter des bénévoles, gérer les accès", bureau: true },
   { href: "/reglages", titre: "Réglages", detail: "Événement, prix, catégories, formules de cartons", bureau: true },

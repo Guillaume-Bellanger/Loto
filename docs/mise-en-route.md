@@ -71,3 +71,9 @@
 1. **Buvette**, puis **Ouvrir la caisse** : même fonctionnement que la caisse des cartons, hors ligne compris. Le stock restant s'affiche sur chaque bouton.
 2. **Repas**, puis **Accueil des convives** : chercher le nom, toucher **Arrivé**. Si le repas n'est pas payé, choisir CB, Espèces ou Chèque (le nom de la personne qui encaisse est noté), ou « Arrivé, paiement plus tard ».
 3. Le **tableau de bord** donne les recettes de la buvette, les produits en stock bas, les couverts arrivés et ce qui reste à encaisser.
+
+## Le bilan (fin de soirée)
+
+1. Bureau : **Bilan**, « Chiffres de fin de soirée » : saisir le nombre d'enveloppes vendues et, seulement si une partie du loto a été encaissée hors de la caisse de l'app (logiciel de loto, papier), ce montant.
+2. L'écran donne les recettes par source (tombola, loto, buvette, repas), par mode de paiement, les repas encore à encaisser et la valeur des lots distribués.
+3. Trois exports CSV pour le trésorier : le bilan, le détail des ventes (cartons et buvette) et le détail des repas (sans téléphone ni mail). Ils s'ouvrent dans Excel ou LibreOffice (séparateur point-virgule).
