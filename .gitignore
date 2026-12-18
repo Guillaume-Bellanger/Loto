@@ -24,3 +24,21 @@ build/
 
 # Photos nettoyées (copies générées)
 photos-nettoyees/
+
+# Next.js
+/.next/
+/out/
+/coverage
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+npm-debug.log*
+
+# Supabase local
+supabase/.branches
+supabase/.temp
+
+# Service worker généré
+public/sw.js
+public/sw.js.map
+public/swe-worker*.js
