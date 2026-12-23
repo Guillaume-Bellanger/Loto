@@ -11,7 +11,7 @@ import {
   type Stockage,
   type VenteEnAttente,
 } from "@/lib/file-ventes";
-import { centimesVersEuros } from "@/lib/montants";
+import { centimesVersEuros, eurosVersCentimes } from "@/lib/montants";
 import { creerClientNavigateur } from "@/lib/supabase/client";
 
 /** Un bouton de caisse : formule de cartons ou produit de la buvette. */
@@ -70,6 +70,8 @@ export function Caisse({
   const [panier, setPanier] = useState<Record<string, number>>({});
   const [especes, setEspeces] = useState(false);
   const [recu, setRecu] = useState<number | null>(null);
+  // Somme reçue tapée à la main (pièces, billets mélangés...), prioritaire sur les boutons.
+  const [recuLibre, setRecuLibre] = useState("");
   const [historique, setHistorique] = useState<Historique[]>([]);
   const [enAttente, setEnAttente] = useState(0);
   const [enLigne, setEnLigne] = useState(true);
@@ -80,6 +82,7 @@ export function Caisse({
     .map((a) => ({ article_id: a.id, quantite: panier[a.id], libelle: a.nom, prix_cents: a.prix_cents, nb: a.unites ?? 0 }));
   const total = lignes.reduce((n, l) => n + l.prix_cents * l.quantite, 0);
   const unites = lignes.reduce((n, l) => n + l.nb * l.quantite, 0);
+  const somme = recuLibre.trim() ? eurosVersCentimes(recuLibre) : recu;
   const texteUnites = unite && unites > 0 ? `${unites} ${unites > 1 ? unite[1] : unite[0]}` : "";
   // Regroupement fait main : Map.groupBy manque sur les iPhone d'avant iOS 17.4.
   const groupes = new Map<string, Article[]>();
@@ -204,6 +207,7 @@ export function Caisse({
     setPanier({});
     setEspeces(false);
     setRecu(null);
+    setRecuLibre("");
     setMessage({ type: "ok", texte: `Vente de ${centimesVersEuros(vente.total_cents)} en ${NOM_MODE[mode]}${texteUnites ? `, ${texteUnites}` : ""}.` });
 
     if (stockage.current) {
@@ -345,21 +349,43 @@ export function Caisse({
                   <button
                     key={b}
                     type="button"
-                    onClick={() => setRecu(b)}
-                    className={`filtre min-h-14 justify-center font-code text-lg ${recu === b ? "bg-encre text-papier" : ""}`}
+                    onClick={() => (setRecu(b), setRecuLibre(""))}
+                    className={`filtre min-h-14 justify-center px-2 font-code text-lg whitespace-nowrap ${recu === b ? "bg-encre text-papier" : ""}`}
                     aria-pressed={recu === b}
                   >
                     {b / 100} €
                   </button>
                 ))}
               </div>
-              {recu != null && recu >= total && (
-                <p className="text-center text-2xl font-bold">
-                  À rendre : <span className="font-code">{centimesVersEuros(recu - total)}</span>
+              <label htmlFor="recu-libre" className="font-bold">
+                Autre montant <span className="font-normal text-doux">(en euros)</span>
+              </label>
+              <input
+                id="recu-libre"
+                inputMode="decimal"
+                autoComplete="off"
+                value={recuLibre}
+                onChange={(e) => (setRecuLibre(e.target.value), setRecu(null))}
+                placeholder="Ex. 7,50"
+                className="champ font-code text-xl"
+              />
+              {somme != null && Number.isNaN(somme) && (
+                <p role="alert" className="font-bold text-alerte">
+                  Montant illisible. Tapez par exemple 7 ou 7,50.
+                </p>
+              )}
+              {somme != null && !Number.isNaN(somme) && somme >= total && (
+                <p role="status" className="text-center text-2xl font-bold">
+                  À rendre : <span className="font-code">{centimesVersEuros(somme - total)}</span>
+                </p>
+              )}
+              {somme != null && !Number.isNaN(somme) && somme < total && (
+                <p role="status" className="text-center text-2xl font-bold text-alerte">
+                  Il manque : <span className="font-code">{centimesVersEuros(total - somme)}</span>
                 </p>
               )}
               <div className="grid grid-cols-2 gap-3">
-                <button type="button" onClick={() => (setEspeces(false), setRecu(null))} className="bouton bouton-secondaire">
+                <button type="button" onClick={() => (setEspeces(false), setRecu(null), setRecuLibre(""))} className="bouton bouton-secondaire">
                   Retour
                 </button>
                 <button type="button" onClick={() => encaisser("especes")} className="bouton">
