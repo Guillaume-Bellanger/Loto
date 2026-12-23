@@ -21,12 +21,16 @@ export async function enregistrerEvenement(_: EtatAction, f: FormData): Promise<
   const prix = eurosVersCentimes(texte(f, "prix"));
   if (!nom) return { erreur: "Indiquez le nom de l'événement." };
   if (prix == null || Number.isNaN(prix)) return { erreur: "Prix de l'enveloppe invalide (exemple : 2 ou 2,50)." };
+  const saisieCartons = texte(f, "cartons");
+  const cartons = saisieCartons === "" ? null : Number(saisieCartons);
+  if (cartons != null && (!Number.isInteger(cartons) || cartons < 0)) return { erreur: "Nombre de cartons invalide (exemple : 500)." };
 
   const valeurs = {
     nom,
     date_evenement: texte(f, "date") || null,
     type: texte(f, "type") || null,
     prix_enveloppe_cents: prix,
+    cartons_stock: cartons,
   };
   const supabase = await creerClientServeur();
 
