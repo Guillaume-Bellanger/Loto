@@ -1,3 +1,4 @@
+import type { Mode } from "@/lib/modes";
 import Link from "next/link";
 import { Champ, Formulaire } from "@/components/formulaire";
 import { SansEvenement } from "@/components/sans-evenement";
@@ -11,7 +12,7 @@ import { BoutonSupprimerReservation } from "./elements";
 
 export const metadata = { title: "Repas" };
 
-const NOM_MODE = { cb: "CB", especes: "espèces", cheque: "chèque" } as const;
+const NOM_MODE: Record<Mode, string> = { cb: "CB", especes: "espèces", cheque: "chèque", helloasso: "HelloAsso", offert: "offert" };
 
 type Menu = Tables<"menus_repas">;
 type Reservation = Tables<"reservations"> & { reservation_lignes: { menu_id: string; quantite: number }[] };
@@ -246,6 +247,7 @@ function ChampsReservation({ menus, r }: { menus: Menu[]; r?: Reservation }) {
             <option value="cb">CB</option>
             <option value="especes">Espèces</option>
             <option value="cheque">Chèque</option>
+            <option value="helloasso">HelloAsso</option>
           </select>
         </Champ>
       </div>

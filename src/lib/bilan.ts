@@ -1,10 +1,11 @@
 /** Bilan de l'événement : recettes par source et par mode de paiement, valeur des lots distribués. */
 
-export type Mode = "cb" | "especes" | "cheque";
-export const MODES: Mode[] = ["cb", "especes", "cheque"];
-export const NOM_MODE: Record<Mode, string> = { cb: "CB", especes: "Espèces", cheque: "Chèque" };
+import { MODES_ENCAISSES, NOM_MODE, zeroParMode, type Mode, type ParMode } from "./modes";
 
-type ParMode = Record<Mode, number>;
+/** Modes qui comptent dans les recettes (l'offert est suivi à part). */
+export const MODES = MODES_ENCAISSES;
+export { NOM_MODE };
+export type { Mode };
 
 export type EntreeBilan = {
   prixEnveloppeCents: number;
@@ -25,21 +26,34 @@ export type Source = {
   parMode: ParMode | null;
   /** Part non ventilée par mode (enveloppes, loto hors app). */
   nonVentileCents: number;
+  /** Valeur, au prix de vente, de ce qui a été offert (hors recettes). */
+  offertCents: number;
   detail: string;
 };
 
-const zero = (): ParMode => ({ cb: 0, especes: 0, cheque: 0 });
+const zero = zeroParMode;
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
 function sommeVentes(ventes: EntreeBilan["ventes"], caisse: "cartons" | "buvette") {
   const parMode = zero();
   let n = 0;
+  let offert = 0;
+  let nOffert = 0;
   for (const v of ventes) {
     if (v.annulee || v.caisse !== caisse) continue;
-    parMode[v.mode_paiement] += v.total_cents;
-    n++;
+    if (v.mode_paiement === "offert") {
+      offert += v.total_cents;
+      nOffert++;
+    } else {
+      parMode[v.mode_paiement] += v.total_cents;
+      n++;
+    }
   }
-  return { parMode, n, total: MODES.reduce((s, m) => s + parMode[m], 0) };
+  return { parMode, n, offert, nOffert, total: MODES.reduce((s, m) => s + parMode[m], 0) };
+}
+
+function offerts(s: { nOffert: number }) {
+  return s.nOffert ? `, plus ${s.nOffert} offerte${s.nOffert > 1 ? "s" : ""}` : "";
 }
 
 function valeurLots(valeurs: (number | null)[]) {
@@ -60,7 +74,7 @@ export function calculerBilan(e: EntreeBilan) {
   let repasAEncaisser = 0;
   let nbRepasPayes = 0;
   for (const r of e.reservations) {
-    if (r.paye && r.mode_paiement) {
+    if (r.paye && r.mode_paiement && r.mode_paiement !== "offert") {
       repasParMode[r.mode_paiement] += r.montant_cents;
       nbRepasPayes++;
     } else repasAEncaisser += r.montant_cents;
@@ -74,6 +88,7 @@ export function calculerBilan(e: EntreeBilan) {
       totalCents: enveloppes,
       parMode: null,
       nonVentileCents: enveloppes,
+      offertCents: 0,
       detail:
         e.enveloppesVendues == null
           ? "Nombre d'enveloppes vendues pas encore saisi"
@@ -85,7 +100,8 @@ export function calculerBilan(e: EntreeBilan) {
       totalCents: cartons.total + horsApp,
       parMode: cartons.parMode,
       nonVentileCents: horsApp,
-      detail: `${pluriel(cartons.n, "vente")} à la caisse${horsApp ? `, plus des recettes hors app` : ""}`,
+      offertCents: cartons.offert,
+      detail: `${pluriel(cartons.n, "vente")} à la caisse${horsApp ? `, plus des recettes hors app` : ""}${offerts(cartons)}`,
     },
     {
       cle: "buvette",
@@ -93,7 +109,8 @@ export function calculerBilan(e: EntreeBilan) {
       totalCents: buvette.total,
       parMode: buvette.parMode,
       nonVentileCents: 0,
-      detail: pluriel(buvette.n, "vente"),
+      offertCents: buvette.offert,
+      detail: `${pluriel(buvette.n, "vente")}${offerts(buvette)}`,
     },
     {
       cle: "repas",
@@ -101,6 +118,7 @@ export function calculerBilan(e: EntreeBilan) {
       totalCents: repas,
       parMode: repasParMode,
       nonVentileCents: 0,
+      offertCents: 0,
       detail: `${pluriel(nbRepasPayes, "réservation")} payée${nbRepasPayes > 1 ? "s" : ""}`,
     },
   ];
@@ -116,6 +134,7 @@ export function calculerBilan(e: EntreeBilan) {
     totalCents: sources.reduce((s, x) => s + x.totalCents, 0),
     parMode,
     nonVentileCents: sources.reduce((s, x) => s + x.nonVentileCents, 0),
+    offertCents: sources.reduce((s, x) => s + x.offertCents, 0),
     repasAEncaisserCents: repasAEncaisser,
     lots: { tombola, loto, valeurCents: tombola.valeurCents + loto.valeurCents, nombre: tombola.nombre + loto.nombre },
   };

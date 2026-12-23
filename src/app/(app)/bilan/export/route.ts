@@ -62,12 +62,18 @@ export async function GET(requete: Request) {
     lignes.push(ligne(["Événement", evenement.nom]));
     lignes.push(ligne(["Date", evenement.date_evenement ? date.format(new Date(evenement.date_evenement)) : ""]));
     lignes.push("");
-    lignes.push(ligne(["Recettes", "Détail", ...MODES.map((m) => `${NOM_MODE[m]} (€)`), "Sans mode connu (€)", "Total (€)"]));
+    lignes.push(
+      ligne(["Recettes", "Détail", ...MODES.map((m) => `${NOM_MODE[m]} (€)`), "Sans mode connu (€)", "Total (€)", "Offert, hors recettes (€)"]),
+    );
     for (const s of bilan.sources) {
-      lignes.push(ligne([s.nom, s.detail, ...MODES.map((m) => euros(s.parMode?.[m] ?? 0)), euros(s.nonVentileCents), euros(s.totalCents)]));
+      lignes.push(
+        ligne([s.nom, s.detail, ...MODES.map((m) => euros(s.parMode?.[m] ?? 0)), euros(s.nonVentileCents), euros(s.totalCents), euros(s.offertCents)]),
+      );
     }
-    lignes.push(ligne(["Total", "", ...MODES.map((m) => euros(bilan.parMode[m])), euros(bilan.nonVentileCents), euros(bilan.totalCents)]));
-    lignes.push(ligne(["Repas réservés non payés", "", "", "", "", "", euros(bilan.repasAEncaisserCents)]));
+    lignes.push(
+      ligne(["Total", "", ...MODES.map((m) => euros(bilan.parMode[m])), euros(bilan.nonVentileCents), euros(bilan.totalCents), euros(bilan.offertCents)]),
+    );
+    lignes.push(ligne(["Repas réservés non payés", "", ...MODES.map(() => ""), "", euros(bilan.repasAEncaisserCents)]));
     lignes.push("");
     lignes.push(ligne(["Lots distribués", "Nombre", "Valeur estimée (€)", "Lots sans valeur"]));
     lignes.push(ligne(["Tombola", bilan.lots.tombola.nombre, euros(bilan.lots.tombola.valeurCents), bilan.lots.tombola.sansValeur]));
