@@ -18,8 +18,8 @@ begin
     return;
   end if;
 
-  insert into public.evenements (nom, date_evenement, type, prix_enveloppe_cents, demo)
-  values ('Démonstration', current_date + 30, 'Loto et tombola', 200, true)
+  insert into public.evenements (nom, date_evenement, type, prix_enveloppe_cents, cartons_stock, demo)
+  values ('Démonstration', current_date + 30, 'Loto et tombola', 200, 300, true)
   returning id into v_ev;
 
   insert into public.donateurs (nom, contact, telephone, email, demo) values
