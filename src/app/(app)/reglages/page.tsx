@@ -25,7 +25,9 @@ export default async function PageReglages() {
         {evenement ? (
           <Formulaire action={enregistrerEvenement}>
             <input type="hidden" name="id" value={evenement.id} />
-            <ChampsEvenement nom={evenement.nom} date={evenement.date_evenement} type={evenement.type} prix={evenement.prix_enveloppe_cents} />
+            <ChampsEvenement nom={evenement.nom} date={evenement.date_evenement} type={evenement.type} prix={evenement.prix_enveloppe_cents}
+              cartons={evenement.cartons_stock}
+            />
           </Formulaire>
         ) : (
           <p>Aucun événement en cours. Créez-en un ci-dessous.</p>
@@ -161,8 +163,10 @@ function ChampsEvenement({
   date,
   type,
   prix,
+  cartons,
 }: {
   prefixe?: string;
+  cartons?: number | null;
   nom?: string;
   date?: string | null;
   type?: string | null;
@@ -181,6 +185,9 @@ function ChampsEvenement({
       </Champ>
       <Champ label="Prix d'une enveloppe" aide="(en euros)" htmlFor={`${prefixe}prix`}>
         <input id={`${prefixe}prix`} name="prix" inputMode="decimal" required defaultValue={prix != null ? centimesVersSaisie(prix) : ""} className="champ" />
+      </Champ>
+      <Champ label="Cartons de loto disponibles" aide="(facultatif : la caisse affichera combien il en reste)" htmlFor={`${prefixe}cartons`}>
+        <input id={`${prefixe}cartons`} name="cartons" inputMode="numeric" defaultValue={cartons ?? ""} className="champ" />
       </Champ>
     </>
   );

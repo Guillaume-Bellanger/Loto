@@ -37,13 +37,39 @@ describe("bilan", () => {
     const parCle = Object.fromEntries(b.sources.map((s) => [s.cle, s.totalCents]));
     expect(parCle).toEqual({ enveloppes: 30000, loto: 8400, buvette: 350, repas: 4600 });
     expect(b.totalCents).toBe(30000 + 8400 + 350 + 4600);
-    expect(b.parMode).toEqual({ cb: 2400, especes: 1350, cheque: 4600 });
+    expect(b.parMode).toEqual({ cb: 2400, especes: 1350, cheque: 4600, helloasso: 0 });
     expect(b.nonVentileCents).toBe(30000 + 5000);
     // Total = ventilé + non ventilé
     expect(b.parMode.cb + b.parMode.especes + b.parMode.cheque + b.nonVentileCents).toBe(b.totalCents);
     expect(b.repasAEncaisserCents).toBe(3000);
     expect(b.sources[0].detail).toBe("150 enveloppes vendues");
     expect(b.sources[1].detail).toBe("2 ventes à la caisse, plus des recettes hors app");
+  });
+
+  it("HelloAsso compte dans les recettes, l'offert est suivi à part", () => {
+    const b = calculerBilan({
+      ...base,
+      ventes: [
+        { caisse: "cartons", mode_paiement: "helloasso", total_cents: 2000, annulee: false },
+        { caisse: "cartons", mode_paiement: "offert", total_cents: 1000, annulee: false },
+        { caisse: "cartons", mode_paiement: "offert", total_cents: 500, annulee: true },
+        { caisse: "buvette", mode_paiement: "especes", total_cents: 300, annulee: false },
+        { caisse: "buvette", mode_paiement: "offert", total_cents: 150, annulee: false },
+        { caisse: "buvette", mode_paiement: "offert", total_cents: 150, annulee: false },
+      ],
+      reservations: [{ montant_cents: 3000, paye: true, mode_paiement: "helloasso" }],
+    });
+    const loto = b.sources.find((s) => s.cle === "loto")!;
+    const buvette = b.sources.find((s) => s.cle === "buvette")!;
+    expect(loto.totalCents).toBe(2000);
+    expect(loto.offertCents).toBe(1000);
+    expect(loto.detail).toBe("1 vente à la caisse, plus 1 offerte");
+    expect(buvette.totalCents).toBe(300);
+    expect(buvette.offertCents).toBe(300);
+    expect(buvette.detail).toBe("1 vente, plus 2 offertes");
+    expect(b.parMode.helloasso).toBe(5000);
+    expect(b.totalCents).toBe(2000 + 300 + 3000);
+    expect(b.offertCents).toBe(1300);
   });
 
   it("valeur des lots distribués, en comptant les lots sans valeur", () => {

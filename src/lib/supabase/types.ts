@@ -105,14 +105,14 @@ isOneToOne: false
                   ]
                 },"evenements": {
                   Row: {
-                    "cree_le": string,"date_evenement": string | null,"demo": boolean,"enveloppes_vendues": number | null,"id": string,"loto_hors_app_cents": number | null,"nom": string,"prix_enveloppe_cents": number,"type": string | null
+                    "cartons_stock": number | null,"cree_le": string,"date_evenement": string | null,"demo": boolean,"enveloppes_vendues": number | null,"id": string,"loto_hors_app_cents": number | null,"nom": string,"prix_enveloppe_cents": number,"type": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "cree_le"?: string,"date_evenement"?: string | null,"demo"?: boolean,"enveloppes_vendues"?: number | null,"id"?: string,"loto_hors_app_cents"?: number | null,"nom": string,"prix_enveloppe_cents"?: number,"type"?: string | null
+                    "cartons_stock"?: number | null,"cree_le"?: string,"date_evenement"?: string | null,"demo"?: boolean,"enveloppes_vendues"?: number | null,"id"?: string,"loto_hors_app_cents"?: number | null,"nom": string,"prix_enveloppe_cents"?: number,"type"?: string | null
                   }
                   Update: {
-                    "cree_le"?: string,"date_evenement"?: string | null,"demo"?: boolean,"enveloppes_vendues"?: number | null,"id"?: string,"loto_hors_app_cents"?: number | null,"nom"?: string,"prix_enveloppe_cents"?: number,"type"?: string | null
+                    "cartons_stock"?: number | null,"cree_le"?: string,"date_evenement"?: string | null,"demo"?: boolean,"enveloppes_vendues"?: number | null,"id"?: string,"loto_hors_app_cents"?: number | null,"nom"?: string,"prix_enveloppe_cents"?: number,"type"?: string | null
                   }
                   Relationships: [
                     
@@ -539,6 +539,11 @@ isOneToOne: false
 "annuler_vente":
 { Args: { "p_vente_id": string }; Returns: boolean
                            },
+"cartons_restants":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "sortis": number,"stock": number
+            }[]
+                           },
 "claim_envelope":
 { Args: { "p_code": string }; Returns: Json
                            },
@@ -611,7 +616,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "caisse": "cartons"|"buvette","categorie_produit": "boissons"|"sale"|"sucre"|"repas","jeu": "tombola"|"loto","mode_paiement": "cb"|"especes"|"cheque","motif_stock": "vente"|"annulation"|"entree"|"correction","rang_loto": "quine"|"double_quine"|"carton_plein","role_membre": "bureau"|"benevole","source_reservation": "bureau"|"formulaire"|"helloasso","statut_collecte": "a_recuperer"|"recu","statut_enveloppe": "creee"|"imprimee"|"remise"
+            "caisse": "cartons"|"buvette","categorie_produit": "boissons"|"sale"|"sucre"|"repas","jeu": "tombola"|"loto","mode_paiement": "cb"|"especes"|"cheque"|"helloasso"|"offert","motif_stock": "vente"|"annulation"|"entree"|"correction","rang_loto": "quine"|"double_quine"|"carton_plein","role_membre": "bureau"|"benevole","source_reservation": "bureau"|"formulaire"|"helloasso","statut_collecte": "a_recuperer"|"recu","statut_enveloppe": "creee"|"imprimee"|"remise"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -731,7 +736,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "caisse": ["cartons", "buvette"],"categorie_produit": ["boissons", "sale", "sucre", "repas"],"jeu": ["tombola", "loto"],"mode_paiement": ["cb", "especes", "cheque"],"motif_stock": ["vente", "annulation", "entree", "correction"],"rang_loto": ["quine", "double_quine", "carton_plein"],"role_membre": ["bureau", "benevole"],"source_reservation": ["bureau", "formulaire", "helloasso"],"statut_collecte": ["a_recuperer", "recu"],"statut_enveloppe": ["creee", "imprimee", "remise"]
+            "caisse": ["cartons", "buvette"],"categorie_produit": ["boissons", "sale", "sucre", "repas"],"jeu": ["tombola", "loto"],"mode_paiement": ["cb", "especes", "cheque", "helloasso", "offert"],"motif_stock": ["vente", "annulation", "entree", "correction"],"rang_loto": ["quine", "double_quine", "carton_plein"],"role_membre": ["bureau", "benevole"],"source_reservation": ["bureau", "formulaire", "helloasso"],"statut_collecte": ["a_recuperer", "recu"],"statut_enveloppe": ["creee", "imprimee", "remise"]
           }
         }
 } as const

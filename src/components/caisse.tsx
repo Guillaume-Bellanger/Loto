@@ -33,7 +33,7 @@ export type Article = {
 type Mode = VenteEnAttente["mode"];
 type Historique = VenteEnAttente & { etat: "attente" | "enregistree" | "annulee" | "refusee"; id?: string; message?: string };
 
-const NOM_MODE: Record<Mode, string> = { cb: "CB", especes: "espèces", cheque: "chèque" };
+const NOM_MODE: Record<Mode, string> = { cb: "CB", especes: "espèces", cheque: "chèque", helloasso: "HelloAsso", offert: "offert" };
 const heure = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
 const BILLETS = [500, 1000, 2000, 5000];
 
@@ -50,6 +50,8 @@ export function Caisse({
   articles,
   aucunArticle,
   unite,
+  modesEnPlus = [],
+  bandeau,
 }: {
   caisse: VenteEnAttente["caisse"];
   titre: string;
@@ -60,6 +62,10 @@ export function Caisse({
   aucunArticle: string;
   /** Nom de l'unité comptée, au singulier et au pluriel (ex. carton, cartons). */
   unite?: [string, string];
+  /** Modes proposés en plus de CB, espèces et chèque (HelloAsso, offert). */
+  modesEnPlus?: ("helloasso" | "offert")[];
+  /** Information affichée en haut de la caisse (stock de cartons). */
+  bandeau?: { texte: string; alerte?: boolean };
 }) {
   const router = useRouter();
   const cleHistorique = `caisse-${caisse}-historique`;
@@ -191,6 +197,7 @@ export function Caisse({
 
   async function encaisser(mode: Mode) {
     if (!lignes.length) return;
+    if (mode === "offert" && !window.confirm(`Offrir ce panier (${centimesVersEuros(total)}) ? Rien ne sera encaissé, le stock sera décompté.`)) return;
     const vente = nouvelleVente(
       caisse,
       mode,
@@ -208,7 +215,13 @@ export function Caisse({
     setEspeces(false);
     setRecu(null);
     setRecuLibre("");
-    setMessage({ type: "ok", texte: `Vente de ${centimesVersEuros(vente.total_cents)} en ${NOM_MODE[mode]}${texteUnites ? `, ${texteUnites}` : ""}.` });
+    setMessage({
+      type: "ok",
+      texte:
+        mode === "offert"
+          ? `Offert, d'une valeur de ${centimesVersEuros(vente.total_cents)}${texteUnites ? `, ${texteUnites}` : ""}. Rien à encaisser.`
+          : `Vente de ${centimesVersEuros(vente.total_cents)} en ${NOM_MODE[mode]}${texteUnites ? `, ${texteUnites}` : ""}.`,
+    });
 
     if (stockage.current) {
       setEnAttente((n) => n + 1);
@@ -274,6 +287,12 @@ export function Caisse({
           {enAttente > 0 && `, ${enAttente} en attente`}
         </span>
       </header>
+
+      {evenement && bandeau && (
+        <p role="status" className={`px-4 py-2 text-center font-bold ${bandeau.alerte ? "bg-alerte-fond text-alerte" : "bg-papier text-encre"}`}>
+          {bandeau.texte}
+        </p>
+      )}
 
       {!evenement ? (
         <p className="m-6 rounded-bouton bg-papier p-4">Aucun événement en cours. Le bureau le choisit dans les réglages.</p>
@@ -404,6 +423,26 @@ export function Caisse({
               <button type="button" disabled={!total} onClick={() => encaisser("cheque")} className="bouton min-h-16 disabled:opacity-40">
                 Chèque
               </button>
+              {modesEnPlus.includes("helloasso") && (
+                <button
+                  type="button"
+                  disabled={!total}
+                  onClick={() => encaisser("helloasso")}
+                  className="bouton bouton-secondaire col-span-3 min-h-12 disabled:opacity-40 sm:col-span-1"
+                >
+                  Déjà payé sur HelloAsso
+                </button>
+              )}
+              {modesEnPlus.includes("offert") && (
+                <button
+                  type="button"
+                  disabled={!total}
+                  onClick={() => encaisser("offert")}
+                  className="bouton bouton-secondaire col-span-3 min-h-12 disabled:opacity-40 sm:col-span-1"
+                >
+                  Offert
+                </button>
+              )}
             </div>
           )}
 
@@ -417,7 +456,7 @@ export function Caisse({
             <section className="flex flex-col gap-2">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-bold text-encre">
-                  Mes ventes sur cet écran : {totalSession.length}, {centimesVersEuros(totalSession.reduce((n, v) => n + v.total_cents, 0))}
+                  Mes ventes sur cet écran : {totalSession.length}, {centimesVersEuros(totalSession.reduce((n, v) => n + (v.mode === "offert" ? 0 : v.total_cents), 0)) || "0 €"}
                 </h2>
                 <button type="button" onClick={annulerDerniere} className="bouton bouton-secondaire min-h-11 px-3 text-sm">
                   Annuler la dernière

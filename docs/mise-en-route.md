@@ -16,7 +16,7 @@
 
 ### Supabase
 1. Crée un projet (région Europe, par exemple Paris ou Francfort).
-2. Applique les migrations : `npx supabase link --project-ref TON_REF` puis `npx supabase db push`.
+2. Applique les migrations : `npx supabase link --project-ref TON_REF` puis `npx supabase db push`. Sans la CLI, colle chaque fichier de `supabase/migrations/` dans **SQL Editor**, dans l'ordre des noms, un fichier à la fois.
 3. **Authentication > Sign In / Providers** : laisse Email activé, **désactive « Allow new users to sign up »**. Les comptes sont créés uniquement par les invitations.
 4. **Authentication > Emails > Templates > Magic Link** : remplace le contenu par celui de `supabase/templates/code-connexion.html` (il affiche le code `{{ .Token }}`), sujet « Votre code de connexion ».
 5. **SMTP (obligatoire)** : le serveur mail intégré n'envoie qu'aux membres de l'équipe Supabase, 2 mails par heure. Crée un compte gratuit Brevo (300 mails par jour) ou Resend, puis renseigne-le dans **Authentication > Emails > SMTP Settings**.
@@ -50,10 +50,13 @@
 2. **Récompenses** : saisir les lots avec « Loto » comme jeu.
 3. **Loto** : créer les parties, puis dans chaque partie affecter les lots par rang (quine, double quine, carton plein). Un lot en plusieurs exemplaires peut servir dans plusieurs parties.
 4. **Imprimer le programme** depuis l'écran Loto, si besoin.
+5. Facultatif : **Réglages**, champ « Cartons de loto disponibles ». La caisse et le tableau de bord affichent alors combien il en reste, avec une alerte sous 10 % (et au moins sous 10 cartons).
 
 ## Le jour J (loto)
 
-1. Caisse : **Loto**, puis **Vente des cartons**. Toucher les formules, puis CB, Espèces (avec la monnaie à rendre) ou Chèque.
+1. Caisse : **Loto**, puis **Vente des cartons**. Toucher les formules, puis CB, Espèces (avec la monnaie à rendre, en touchant un billet ou en tapant la somme reçue) ou Chèque.
+   - **Déjà payé sur HelloAsso** : pour les cartons réservés en ligne. Ils sortent du stock et la somme apparaît sur une ligne HelloAsso du bilan, sans fausser le compte de la caisse.
+   - **Offert** : pour les bénévoles et les proches. Les cartons sortent du stock, rien n'entre dans la recette ; le bilan garde la valeur offerte à part.
 2. Si le réseau tombe, continuer à vendre : le badge passe à « Hors ligne, N en attente » et les ventes partent seules au retour du réseau, sans doublon. Ne pas fermer l'onglet ni se déconnecter tant qu'il reste des ventes en attente.
 3. Une erreur de caisse : **Annuler la dernière** (un bénévole peut annuler sa dernière vente de moins de 15 minutes ; au-delà, le bureau).
 4. Annonceur : **Loto**, puis **Jour J**. Les lots de la partie en cours s'affichent ; toucher **Remis** à la remise (nom du gagnant facultatif), puis **Partie terminée, passer à la suivante**.
@@ -68,12 +71,14 @@
 
 ## Le jour J (buvette et repas)
 
-1. **Buvette**, puis **Ouvrir la caisse** : même fonctionnement que la caisse des cartons, hors ligne compris. Le stock restant s'affiche sur chaque bouton.
-2. **Repas**, puis **Accueil des convives** : chercher le nom, toucher **Arrivé**. Si le repas n'est pas payé, choisir CB, Espèces ou Chèque (le nom de la personne qui encaisse est noté), ou « Arrivé, paiement plus tard ».
-3. Le **tableau de bord** donne les recettes de la buvette, les produits en stock bas, les couverts arrivés et ce qui reste à encaisser.
+1. **Buvette**, puis **Ouvrir la caisse** : même fonctionnement que la caisse des cartons, hors ligne et bouton **Offert** compris (pas de HelloAsso à la buvette). Le stock restant s'affiche sur chaque bouton.
+2. Une réservation de repas payée sur HelloAsso se saisit avec le mode de paiement « HelloAsso ». Un repas ne peut pas être noté offert.
+3. **Repas**, puis **Accueil des convives** : chercher le nom, toucher **Arrivé**. Si le repas n'est pas payé, choisir CB, Espèces ou Chèque (le nom de la personne qui encaisse est noté), ou « Arrivé, paiement plus tard ».
+4. Le **tableau de bord** donne les recettes de la buvette, les produits en stock bas, les couverts arrivés et ce qui reste à encaisser.
 
 ## Le bilan (fin de soirée)
 
 1. Bureau : **Bilan**, « Chiffres de fin de soirée » : saisir le nombre d'enveloppes vendues et, seulement si une partie du loto a été encaissée hors de la caisse de l'app (logiciel de loto, papier), ce montant.
-2. L'écran donne les recettes par source (tombola, loto, buvette, repas), par mode de paiement, les repas encore à encaisser et la valeur des lots distribués.
-3. Trois exports CSV pour le trésorier : le bilan, le détail des ventes (cartons et buvette) et le détail des repas (sans téléphone ni mail). Ils s'ouvrent dans Excel ou LibreOffice (séparateur point-virgule).
+2. L'écran donne les recettes par source (tombola, loto, buvette, repas), par mode de paiement (HelloAsso compris), la valeur offerte (hors recettes), les repas encore à encaisser et la valeur des lots distribués.
+3. **Journal** (bureau) : toutes les ventes des deux caisses et les repas payés, dans l'ordre chronologique, avec l'heure, la personne et le mode de paiement. Filtres par caisse et par mode, total en haut ; les ventes annulées restent visibles, barrées.
+4. Trois exports CSV pour le trésorier : le bilan, le détail des ventes (cartons et buvette) et le détail des repas (sans téléphone ni mail). Ils s'ouvrent dans Excel ou LibreOffice (séparateur point-virgule).

@@ -27,9 +27,14 @@ export default async function PageBilan() {
         <p className="font-bold">Recettes totales</p>
         <p className="font-code text-5xl font-bold text-encre">{euros(bilan.totalCents)}</p>
         <p className="text-sm">
-          {MODES.map((m) => `${NOM_MODE[m]} : ${euros(bilan.parMode[m])}`).join(". ")}.
-          {bilan.nonVentileCents > 0 && ` Sans mode de paiement connu : ${euros(bilan.nonVentileCents)}.`}
+          {MODES.filter((m) => m !== "helloasso" || bilan.parMode[m] > 0)
+            .map((m) => `${NOM_MODE[m]} : ${euros(bilan.parMode[m])}`)
+            .join(". ")}
+          .{bilan.nonVentileCents > 0 && ` Sans mode de paiement connu : ${euros(bilan.nonVentileCents)}.`}
         </p>
+        {bilan.offertCents > 0 && (
+          <p className="text-sm">Offert (au prix de vente, non compté dans les recettes) : {euros(bilan.offertCents)}.</p>
+        )}
       </section>
 
       <section className="flex flex-col gap-3 rounded-bouton bg-papier p-4">
@@ -60,11 +65,12 @@ export default async function PageBilan() {
                 <span className="font-code text-2xl font-bold text-encre">{euros(s.totalCents)}</span>
               </p>
               <p className="text-sm text-doux">{s.detail}</p>
-              {s.parMode && s.totalCents > 0 && (
+              {s.parMode && (s.totalCents > 0 || s.offertCents > 0) && (
                 <p className="text-sm">
                   {[
                     ...MODES.filter((m) => s.parMode![m] > 0).map((m) => `${NOM_MODE[m]} : ${euros(s.parMode![m])}`),
                     ...(s.nonVentileCents > 0 ? [`Hors app : ${euros(s.nonVentileCents)}`] : []),
+                    ...(s.offertCents > 0 ? [`Offert : ${euros(s.offertCents)}`] : []),
                   ].join(". ")}
                   .
                 </p>

@@ -3,7 +3,8 @@ import { exigerMembre } from "@/lib/auth";
 import { lireContexte } from "@/lib/contexte";
 import { centimesVersEuros } from "@/lib/montants";
 import { enAlerte } from "@/lib/buvette";
-import { bilanCartons } from "@/lib/loto";
+import { bilanCartons, etatStockCartons } from "@/lib/loto";
+import { texteParMode } from "@/lib/modes";
 import { lireTout } from "@/lib/pagination";
 import { calculerStatistiques } from "@/lib/statistiques";
 import { creerClientServeur } from "@/lib/supabase/server";
@@ -34,7 +35,7 @@ export default async function TableauDeBord() {
   if (!evenement) return <SansEvenement bureau={membre.role === "bureau"} />;
 
   const supabase = await creerClientServeur();
-  const [recompenses, enveloppes, ventes, lots, produits, arrivees] = await Promise.all([
+  const [recompenses, enveloppes, ventes, lots, produits, arrivees, restants] = await Promise.all([
     lireTout((d, f) =>
       supabase
         .from("recompenses")
@@ -57,7 +58,10 @@ export default async function TableauDeBord() {
     supabase.from("produits").select("nom, stock, seuil_alerte, stock_prevu, actif").eq("evenement_id", evenement.id).then((r) => r.data ?? []),
     // Totaux du repas sans coordonnées, lisibles par tous les membres.
     supabase.rpc("liste_arrivees").then((r) => r.data ?? []),
+    // Cartons sortis par toute l'équipe (un bénévole ne voit pas les ventes des autres).
+    supabase.rpc("cartons_restants").then((r) => r.data?.[0] ?? null),
   ]);
+  const stockCartons = etatStockCartons(restants?.stock, restants?.sortis ?? 0);
   const cartons = bilanCartons(ventes.filter((v) => v.caisse === "cartons"));
   const buvette = bilanCartons(ventes.filter((v) => v.caisse === "buvette"));
   const stockBas = produits.filter((p) => p.actif && enAlerte(p));
@@ -65,8 +69,7 @@ export default async function TableauDeBord() {
   const couvertsArrives = arrivees.filter((r) => r.arrive).reduce((n, r) => n + r.couverts, 0);
   const repasEncaisse = arrivees.filter((r) => r.paye).reduce((n, r) => n + r.montant_cents, 0);
   const repasAEncaisser = arrivees.filter((r) => !r.paye).reduce((n, r) => n + r.montant_cents, 0);
-  const parMode = (b: ReturnType<typeof bilanCartons>) =>
-    `CB : ${centimesVersEuros(b.parMode.cb) || "0 €"}. Espèces : ${centimesVersEuros(b.parMode.especes) || "0 €"}. Chèques : ${centimesVersEuros(b.parMode.cheque) || "0 €"}.`;
+  const parMode = (b: ReturnType<typeof bilanCartons>) => texteParMode(b.parMode, b.offertCents, (c) => centimesVersEuros(c) || "0 €");
   const lotsRemis = lots.filter((l) => l.remis).length;
 
   const s = calculerStatistiques(
@@ -105,6 +108,14 @@ export default async function TableauDeBord() {
             href="/cartons"
           />
           <Chiffre valeur={cartons.cartons} libelle={`cartons, en ${cartons.nbVentes} vente(s)`} />
+          {stockCartons && (
+            <Chiffre
+              valeur={Math.max(0, stockCartons.reste)}
+              libelle={`cartons restants sur ${stockCartons.stock}`}
+              alerte={stockCartons.alerte}
+              href="/cartons"
+            />
+          )}
           <Chiffre valeur={`${lotsRemis} / ${lots.length}`} libelle="lots du loto remis" href="/loto" />
         </div>
         {cartons.nbVentes > 0 && <p className="text-doux">{parMode(cartons)}</p>}

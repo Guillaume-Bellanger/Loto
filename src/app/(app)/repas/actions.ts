@@ -8,7 +8,8 @@ import { eurosVersCentimes } from "@/lib/montants";
 import { creerClientServeur } from "@/lib/supabase/server";
 import type { EtatAction } from "@/components/formulaire";
 
-const MODES = ["cb", "especes", "cheque"] as const;
+// Un repas ne se note pas « offert » (refusé aussi par la base).
+const MODES = ["cb", "especes", "cheque", "helloasso"] as const;
 type Mode = (typeof MODES)[number];
 
 function texte(f: FormData, cle: string) {

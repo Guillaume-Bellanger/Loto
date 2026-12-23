@@ -34,6 +34,7 @@ export default async function PageCaisseBuvette() {
         alerte: enAlerte(p) || (p.stock != null && p.stock <= 0),
       }))}
       aucunArticle="Aucun produit pour cet événement. Le bureau les ajoute dans Buvette."
+      modesEnPlus={["offert"]}
     />
   );
 }

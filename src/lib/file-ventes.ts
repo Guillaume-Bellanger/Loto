@@ -5,13 +5,15 @@
  * et ne compte pas la vente deux fois.
  */
 
+import type { Mode } from "./modes";
+
 /** article_id : formule de cartons ou produit de la buvette, selon la caisse. */
 export type LigneEnAttente = { article_id: string; quantite: number; libelle: string; prix_cents: number };
 
 export type VenteEnAttente = {
   client_id: string;
   caisse: "cartons" | "buvette";
-  mode: "cb" | "especes" | "cheque";
+  mode: Mode;
   lignes: LigneEnAttente[];
   vendu_le: string;
   total_cents: number;
