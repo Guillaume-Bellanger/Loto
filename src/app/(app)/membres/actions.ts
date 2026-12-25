@@ -9,7 +9,10 @@ import { urlSite } from "@/lib/url-site";
 
 export type EtatNouvelleInvitation = { lien?: string; role?: string; equipe?: boolean; erreur?: string };
 
-/** Durée du lien d'équipe : le maximum accepté par la base. */
+/**
+ * Durée par défaut d'un lien d'équipe. La base l'aligne sur le lendemain de l'événement en cours
+ * quand sa date est renseignée.
+ */
 const JOURS_EQUIPE = 60;
 
 export async function creerInvitation(

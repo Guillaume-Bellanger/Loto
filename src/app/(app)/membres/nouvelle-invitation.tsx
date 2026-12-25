@@ -5,7 +5,7 @@ import { BoutonPartager } from "@/components/bouton-partager";
 import { creerInvitation, type EtatNouvelleInvitation } from "./actions";
 
 const CHOIX = [
-  { valeur: "equipe", titre: "Lien d'équipe", detail: "Un seul lien pour tous les bénévoles, à poster dans le groupe ou à faire scanner" },
+  { valeur: "equipe", titre: "Lien d'équipe", detail: "Un seul lien pour tous les bénévoles, à poster dans le groupe ou à faire scanner, valable jusqu'au lendemain du loto" },
   { valeur: "benevole", titre: "Un bénévole", detail: "Lien pour une seule personne" },
   { valeur: "bureau", titre: "Un membre du bureau", detail: "Lien pour une seule personne, avec tous les droits" },
 ] as const;
@@ -50,7 +50,7 @@ export function NouvelleInvitation() {
         <div className="flex flex-col gap-3 rounded-bouton bg-ok-fond p-3">
           <p className="font-bold text-ok">
             {etat.equipe
-              ? "Lien d'équipe créé, valable 60 jours pour tous les bénévoles. Son QR code est dans la liste ci-dessous."
+              ? "Lien d'équipe créé pour tous les bénévoles. Sa date de fin et son QR code sont dans la liste ci-dessous."
               : "Lien créé, valable 7 jours et une seule fois."}
           </p>
           <p className="break-all font-code text-sm">{etat.lien}</p>
