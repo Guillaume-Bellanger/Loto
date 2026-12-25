@@ -1,5 +1,5 @@
 begin;
-select plan(14);
+select plan(25);
 
 select tests.creer_membre('bureau8@test.fr', 'bureau', 'Alice') as bureau_id \gset
 select tests.creer_membre('benevole8@test.fr', 'benevole', 'Bruno') as benevole_id \gset
@@ -48,6 +48,47 @@ select throws_like(
 
 select public.accepter_invitation(:'perso', :'u3', 'Martine');
 select is_empty(format('select * from public.verifier_invitation(%L)', :'perso'), 'un lien individuel ne sert toujours qu''une fois');
+
+-- Adresse prouvée et passage au bureau ------------------------------------------
+select is((select mail_verifie_le from public.profils where id = :'u1'), null, 'un inscrit par lien n''a pas encore prouvé son adresse');
+select tests.se_connecter(:'bureau_id');
+select throws_like(
+  format('update public.profils set role = %L where id = %L', 'bureau', :'u1'),
+  '%code reçu par mail%', 'on ne passe pas au bureau un compte dont l''adresse n''est pas prouvée'
+);
+update public.profils set mail_verifie_le = now() where id = :'u1';
+select tests.se_deconnecter();
+select is((select mail_verifie_le from public.profils where id = :'u1'), null, 'le bureau ne marque pas lui-même une adresse comme prouvée');
+
+select tests.se_connecter(:'u1');
+select is(public.marquer_mail_verifie(), true, 'la première connexion par code prouve l''adresse');
+select is(public.marquer_mail_verifie(), false, 'les connexions suivantes ne changent rien');
+select throws_ok(format('select public.fermer_sessions(%L)', :'u1'), '42501', null, 'un membre ne ferme pas les sessions d''un compte');
+select tests.se_deconnecter();
+
+select tests.se_connecter(:'bureau_id');
+update public.profils set role = 'bureau' where id = :'u1';
+update public.profils set role = 'benevole', a_ete_bureau = false where id = :'u1';
+select tests.se_deconnecter();
+select results_eq(
+  format('select role::text, a_ete_bureau from public.profils where id = %L', :'u1'),
+  $$ values ('benevole', true) $$,
+  'un compte passé par le bureau en garde la marque, même redevenu bénévole'
+);
+select is((select a_ete_bureau from public.profils where id = :'u2'), false, 'un bénévole n''a pas la marque du bureau');
+
+-- Session fermée ----------------------------------------------------------------
+select gen_random_uuid() as sess \gset
+insert into auth.sessions (id, user_id, created_at, updated_at) values (:'sess', :'u2', now(), now());
+select set_config('request.jwt.claims', json_build_object('sub', :'u2', 'role', 'authenticated', 'session_id', :'sess')::text, true);
+set local role authenticated;
+select is(public.est_membre(), true, 'une session ouverte donne accès');
+reset role;
+select public.fermer_sessions(:'u2');
+set local role authenticated;
+select is(public.est_membre(), false, 'une session fermée ne donne plus accès, même avec un jeton encore valable');
+select is_empty('select * from public.profils', 'une session fermée ne lit plus son profil');
+select tests.se_deconnecter();
 
 update public.invitations set expire_le = now() - interval '1 second' where token_hash = public.hacher_token(:'equipe');
 select is_empty(format('select * from public.verifier_invitation(%L)', :'equipe'), 'un lien d''équipe expiré est refusé');

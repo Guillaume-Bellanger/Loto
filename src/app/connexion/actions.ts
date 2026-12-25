@@ -52,6 +52,11 @@ export async function verifierCode(etat: EtatConnexion, formulaire: FormData): P
     return { ...etat, info: undefined, erreur: "Code incorrect ou expiré. Vérifiez le dernier mail reçu." };
   }
 
+  // Première connexion par code : l'adresse est prouvée. Les sessions ouvertes avant
+  // (inscription sans code, peut-être par quelqu'un d'autre) sont fermées.
+  const { data: premiere } = await supabase.rpc("marquer_mail_verifie");
+  if (premiere) await supabase.auth.signOut({ scope: "others" });
+
   redirect("/");
 }
 

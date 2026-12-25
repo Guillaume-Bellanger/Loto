@@ -120,3 +120,111 @@ $$;
 
 revoke execute on function public.emails_membres() from public, anon;
 grant execute on function public.emails_membres() to authenticated;
+
+-- Sécurité des comptes ---------------------------------------------------------
+-- Une inscription par lien d'équipe connecte sans code : l'adresse n'est pas encore prouvée.
+-- mail_verifie_le note la première connexion avec un code reçu par mail.
+-- a_ete_bureau marque, pour toujours, un compte qui a eu le rôle bureau.
+
+alter table public.profils
+  add column a_ete_bureau boolean not null default false,
+  add column mail_verifie_le timestamptz;
+
+comment on column public.profils.a_ete_bureau is 'Le compte a eu le rôle bureau au moins une fois (jamais remis à faux).';
+comment on column public.profils.mail_verifie_le is 'Première connexion avec un code reçu par mail (adresse prouvée).';
+
+-- Jusqu'ici, toute connexion passait par un code reçu par mail : les membres actuels ont prouvé leur adresse.
+update public.profils set a_ete_bureau = (role = 'bureau'), mail_verifie_le = cree_le;
+
+create function public.profils_marqueurs()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if tg_op = 'INSERT' then
+    new.a_ete_bureau := new.role = 'bureau';
+    return new;
+  end if;
+  new.a_ete_bureau := old.a_ete_bureau or new.role = 'bureau';
+  -- Depuis l'application, ce marqueur ne change que par marquer_mail_verifie().
+  if current_user in ('authenticated', 'anon') then
+    new.mail_verifie_le := old.mail_verifie_le;
+  end if;
+  if new.role = 'bureau' and old.role <> 'bureau' and new.mail_verifie_le is null then
+    raise exception 'Cette personne doit d''abord se connecter une fois avec le code reçu par mail, pour prouver son adresse.'
+      using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger profils_marqueurs
+  before insert or update on public.profils
+  for each row execute function public.profils_marqueurs();
+
+-- Appelée juste après une connexion par code. Renvoie vrai la première fois :
+-- l'application ferme alors les autres sessions du compte.
+create function public.marquer_mail_verifie()
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.profils set mail_verifie_le = now() where id = auth.uid() and mail_verifie_le is null;
+  return found;
+end;
+$$;
+
+revoke execute on function public.marquer_mail_verifie() from public, anon;
+grant execute on function public.marquer_mail_verifie() to authenticated;
+
+-- Ferme toutes les sessions d'un compte (après une correction de son adresse).
+create function public.fermer_sessions(p_user_id uuid)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  delete from auth.sessions where user_id = p_user_id
+$$;
+
+revoke execute on function public.fermer_sessions(uuid) from public, anon, authenticated;
+grant execute on function public.fermer_sessions(uuid) to service_role;
+
+-- Une session fermée (correction d'adresse, première connexion par code) cesse de donner accès
+-- tout de suite, sans attendre l'expiration de son jeton (jusqu'à une heure).
+create function public.session_ouverte()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case
+    when auth.jwt() ->> 'session_id' is null then true -- jetons sans session : tests et service
+    else exists (select 1 from auth.sessions s where s.id = (auth.jwt() ->> 'session_id')::uuid)
+  end
+$$;
+
+revoke execute on function public.session_ouverte() from public, anon;
+grant execute on function public.session_ouverte() to authenticated;
+
+create or replace function public.role_courant()
+returns public.role_membre
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select p.role
+  from public.profils p
+  where p.id = auth.uid() and p.actif and public.session_ouverte()
+$$;
+
+drop policy "profils : lire le sien ou tout si bureau" on public.profils;
+create policy "profils : lire le sien ou tout si bureau"
+  on public.profils for select
+  to authenticated
+  using ((id = (select auth.uid()) and (select public.session_ouverte())) or (select public.est_bureau()));

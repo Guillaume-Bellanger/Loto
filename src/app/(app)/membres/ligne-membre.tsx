@@ -3,9 +3,19 @@
 import { useState, useTransition } from "react";
 import { corrigerEmail, modifierMembre } from "./actions";
 
-type Props = { id: string; nom: string; role: "bureau" | "benevole"; actif: boolean; estMoi: boolean; email: string | null };
+type Props = {
+  id: string;
+  nom: string;
+  role: "bureau" | "benevole";
+  actif: boolean;
+  estMoi: boolean;
+  email: string | null;
+  /** Adresse prouvée par une connexion avec un code reçu par mail. */
+  mailVerifie: boolean;
+  corrigeable: boolean;
+};
 
-export function LigneMembre({ id, nom, role, actif, estMoi, email }: Props) {
+export function LigneMembre({ id, nom, role, actif, estMoi, email, mailVerifie, corrigeable }: Props) {
   const [enCours, demarrer] = useTransition();
   const [erreur, setErreur] = useState<string>();
   const [ok, setOk] = useState<string>();
@@ -41,7 +51,12 @@ export function LigneMembre({ id, nom, role, actif, estMoi, email }: Props) {
           {!actif && ", désactivé"}
         </span>
       </div>
-      {email && <p className="-mt-1 break-all text-sm text-doux">{email}</p>}
+      {email && (
+        <p className="-mt-1 break-all text-sm text-doux">
+          {email}
+          {!mailVerifie && " (pas encore confirmée par un code)"}
+        </p>
+      )}
       {correction && (
         <form action={corriger} className="flex flex-col gap-2">
           <label htmlFor={`email-${id}`} className="font-bold">
@@ -76,7 +91,7 @@ export function LigneMembre({ id, nom, role, actif, estMoi, email }: Props) {
           >
             {actif ? "Retirer l'accès" : "Rendre l'accès"}
           </button>
-          {role === "benevole" && !correction && (
+          {corrigeable && !correction && (
             <button type="button" disabled={enCours} className="bouton bouton-secondaire min-h-11 text-base" onClick={() => setCorrection(true)}>
               Corriger le mail
             </button>

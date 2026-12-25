@@ -48,12 +48,17 @@ export async function modifierMembre(id: string, changement: { role?: "bureau" |
   const supabase = await creerClientServeur();
   const { error } = await supabase.from("profils").update(changement).eq("id", id);
   revalidatePath("/membres");
+  if (error?.message.includes("code reçu par mail")) {
+    return { erreur: "Pas encore : cette personne doit d'abord se connecter une fois avec le code reçu par mail, pour prouver son adresse." };
+  }
   return error ? { erreur: error.message } : {};
 }
 
 /**
- * Corrige l'adresse mail d'un bénévole (adresse mal tapée à l'inscription).
- * Réservé aux bénévoles : un membre du bureau ne peut pas détourner le compte d'un autre membre du bureau.
+ * Corrige l'adresse mail d'un bénévole mal tapée à l'inscription.
+ * Seulement pour un compte qui n'a jamais reçu de code (adresse non prouvée) et qui n'a jamais été
+ * au bureau : on ne peut pas détourner le compte de quelqu'un dont l'adresse est bonne.
+ * Les sessions ouvertes sont fermées : la personne se reconnecte avec un code envoyé à la bonne adresse.
  */
 export async function corrigerEmail(id: string, saisie: string): Promise<{ erreur?: string; ok?: string }> {
   const moi = await exigerBureau();
@@ -62,15 +67,25 @@ export async function corrigerEmail(id: string, saisie: string): Promise<{ erreu
   if (!emailValide(email)) return { erreur: "Adresse mail invalide. Vérifiez la saisie." };
 
   const supabase = await creerClientServeur();
-  const { data: profil } = await supabase.from("profils").select("role").eq("id", id).maybeSingle();
+  const { data: profil } = await supabase
+    .from("profils")
+    .select("role, a_ete_bureau, mail_verifie_le")
+    .eq("id", id)
+    .maybeSingle();
   if (!profil) return { erreur: "Membre introuvable." };
-  if (profil.role !== "benevole") return { erreur: "Seule l'adresse d'un bénévole peut être corrigée ici." };
+  if (profil.role !== "benevole" || profil.a_ete_bureau) {
+    return { erreur: "Seule l'adresse d'un bénévole peut être corrigée ici." };
+  }
+  if (profil.mail_verifie_le) {
+    return { erreur: "Cette adresse a déjà reçu un code de connexion : elle est bonne et ne peut pas être changée ici." };
+  }
 
   const admin = creerClientAdmin();
   const { data: existant } = await admin.rpc("id_utilisateur_par_email", { p_email: email });
   if (existant && existant !== id) return { erreur: "Cette adresse est déjà utilisée par un autre compte." };
   const { error } = await admin.auth.admin.updateUserById(id, { email, email_confirm: true });
   if (error) return { erreur: "Correction impossible. Réessayez." };
+  await admin.rpc("fermer_sessions", { p_user_id: id });
   revalidatePath("/membres");
-  return { ok: "Adresse corrigée." };
+  return { ok: "Adresse corrigée. La personne se reconnecte avec le code reçu à cette adresse." };
 }

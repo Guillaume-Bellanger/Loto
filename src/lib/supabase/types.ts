@@ -361,14 +361,14 @@ isOneToOne: false
                   ]
                 },"profils": {
                   Row: {
-                    "actif": boolean,"cree_le": string,"id": string,"nom": string,"role": Database["public"]['Enums']["role_membre"]
+                    "a_ete_bureau": boolean,"actif": boolean,"cree_le": string,"id": string,"mail_verifie_le": string | null,"nom": string,"role": Database["public"]['Enums']["role_membre"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "actif"?: boolean,"cree_le"?: string,"id": string,"nom": string,"role"?: Database["public"]['Enums']["role_membre"]
+                    "a_ete_bureau"?: boolean,"actif"?: boolean,"cree_le"?: string,"id": string,"mail_verifie_le"?: string | null,"nom": string,"role"?: Database["public"]['Enums']["role_membre"]
                   }
                   Update: {
-                    "actif"?: boolean,"cree_le"?: string,"id"?: string,"nom"?: string,"role"?: Database["public"]['Enums']["role_membre"]
+                    "a_ete_bureau"?: boolean,"actif"?: boolean,"cree_le"?: string,"id"?: string,"mail_verifie_le"?: string | null,"nom"?: string,"role"?: Database["public"]['Enums']["role_membre"]
                   }
                   Relationships: [
                     
@@ -573,6 +573,9 @@ isOneToOne: false
 "evenement_courant":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"fermer_sessions":
+{ Args: { "p_user_id": string }; Returns: undefined
+                           },
 "hacher_token":
 { Args: { "p_token": string }; Returns: string
                            },
@@ -586,6 +589,9 @@ isOneToOne: false
                            },
 "marquer_imprimees":
 { Args: { "p_ids": (string)[] }; Returns: number
+                           },
+"marquer_mail_verifie":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "mouvement_stock":
 { Args: { "p_motif": Database["public"]['Enums']["motif_stock"],"p_produit_id": string,"p_quantite": number }; Returns: number

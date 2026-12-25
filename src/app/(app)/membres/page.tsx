@@ -16,7 +16,7 @@ export default async function PageMembres() {
   const supabase = await creerClientServeur();
 
   const [{ data: membres }, { data: invitations }, { data: emails }] = await Promise.all([
-    supabase.from("profils").select("id, nom, role, actif").order("actif", { ascending: false }).order("nom"),
+    supabase.from("profils").select("id, nom, role, actif, a_ete_bureau, mail_verifie_le").order("actif", { ascending: false }).order("nom"),
     supabase
       .from("invitations")
       .select("id, role, note, expire_le, reutilisable, token_lien, nb_inscrits")
@@ -115,6 +115,8 @@ export default async function PageMembres() {
               role={m.role as "bureau" | "benevole"}
               actif={m.actif}
               email={emailDe.get(m.id) ?? null}
+              mailVerifie={m.mail_verifie_le !== null}
+              corrigeable={m.role === "benevole" && !m.a_ete_bureau && m.mail_verifie_le === null}
               estMoi={m.id === moi.id}
             />
           ))}

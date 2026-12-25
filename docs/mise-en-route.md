@@ -29,7 +29,9 @@ Bureau : **Membres**, section « Inviter ».
 - **Lien d'équipe** (le plus simple pour les bénévoles) : un seul lien, valable 60 jours, à poster dans le groupe de l'association ou à faire scanner (« Afficher le QR code »). Chacun tape son nom et son mail et se retrouve connecté aussitôt, sans code. Le compteur indique le nombre d'inscrits ; « Désactiver le lien » le coupe à tout moment. Un lien d'équipe ne donne jamais le rôle bureau.
 - **Un bénévole** ou **un membre du bureau** : lien pour une seule personne, valable 7 jours.
 - Les reconnexions suivantes (autre téléphone, après « Sortir ») se font avec le mail et un code à 6 chiffres. Ajouter l'appli à l'écran d'accueil et rester connecté évite tout code.
-- Adresse mal tapée par un bénévole : **Membres**, « Corriger le mail » sur sa fiche. Un compte qui existait déjà reçoit un code au lieu d'être connecté directement.
+- Sécurité : l'inscription sans code ne prouve pas que l'adresse appartient à la personne. Dans **Membres**, une adresse « pas encore confirmée par un code » ne peut pas passer au bureau. Dès que le vrai titulaire se connecte avec un code, l'adresse est confirmée et toutes les autres sessions du compte sont fermées. Un compte qui existait déjà reçoit un code au lieu d'être connecté directement.
+- Adresse mal tapée par un bénévole : **Membres**, « Corriger le mail » sur sa fiche (seulement tant que l'adresse n'est pas confirmée, et jamais pour un compte passé par le bureau). La personne est déconnectée et se reconnecte avec le code reçu à la bonne adresse.
+- Le lien d'équipe reste valable pour qui l'a reçu, même après un retrait d'accès : en cas de doute, « Désactiver le lien » puis en créer un nouveau.
 
 ### Vercel
 1. Importe le dépôt GitHub.
