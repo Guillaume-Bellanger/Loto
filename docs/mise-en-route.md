@@ -26,7 +26,7 @@
 ## Inviter l'équipe
 
 Bureau : **Membres**, section « Inviter ».
-- **Lien d'équipe** (le plus simple pour les bénévoles) : un seul lien, valable 60 jours, à poster dans le groupe de l'association ou à faire scanner (« Afficher le QR code »). Chacun tape son nom et son mail et se retrouve connecté aussitôt, sans code. Le compteur indique le nombre d'inscrits ; « Désactiver le lien » le coupe à tout moment. Un lien d'équipe ne donne jamais le rôle bureau.
+- **Lien d'équipe** (le plus simple pour les bénévoles) : un seul lien, valable jusqu'à la fin du lendemain de l'événement en cours (date renseignée dans Réglages ; sinon 60 jours), à poster dans le groupe de l'association ou à faire scanner (« Afficher le QR code »). Chacun tape son nom et son mail et se retrouve connecté aussitôt, sans code. Le compteur indique le nombre d'inscrits ; « Désactiver le lien » le coupe à tout moment. Un lien d'équipe ne donne jamais le rôle bureau.
 - **Un bénévole** ou **un membre du bureau** : lien pour une seule personne, valable 7 jours.
 - Les reconnexions suivantes (autre téléphone, après « Sortir ») se font avec le mail et un code à 6 chiffres. Ajouter l'appli à l'écran d'accueil et rester connecté évite tout code.
 - Sécurité : l'inscription sans code ne prouve pas que l'adresse appartient à la personne. Dans **Membres**, une adresse « pas encore confirmée par un code » ne peut pas passer au bureau. Dès que le vrai titulaire se connecte avec un code, l'adresse est confirmée et toutes les autres sessions du compte sont fermées. Un compte qui existait déjà reçoit un code au lieu d'être connecté directement.

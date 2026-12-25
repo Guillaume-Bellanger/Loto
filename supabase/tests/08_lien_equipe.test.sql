@@ -1,5 +1,5 @@
 begin;
-select plan(29);
+select plan(32);
 
 select tests.creer_membre('bureau8@test.fr', 'bureau', 'Alice') as bureau_id \gset
 select tests.creer_membre('benevole8@test.fr', 'benevole', 'Bruno') as benevole_id \gset
@@ -21,6 +21,25 @@ select results_eq(
   format('select reutilisable, token_lien = %L, nb_inscrits from public.invitations where token_hash = public.hacher_token(%L)', :'equipe', :'equipe'),
   $$ values (true, true, 0) $$,
   'le lien d''équipe est réaffichable par le bureau'
+);
+select is(
+  (select expire_le::date from public.invitations where token_hash = public.hacher_token(:'equipe')), (now() + interval '60 days')::date,
+  'sans événement daté, le lien d''équipe dure 60 jours'
+);
+reset role;
+insert into public.evenements (id, nom, date_evenement) values ('00000000-0000-0000-0000-0000000000e8', 'Loto test', current_date + 100);
+update public.reglages set evenement_courant_id = '00000000-0000-0000-0000-0000000000e8';
+select tests.se_connecter(:'bureau_id');
+select public.creer_invitation('benevole', null, 7, true) as equipe_loto \gset
+select is(
+  (select expire_le from public.invitations where token_hash = public.hacher_token(:'equipe_loto')),
+  ((current_date + 102)::timestamp at time zone 'Europe/Paris'),
+  'le lien d''équipe dure jusqu''à la fin du lendemain du loto'
+);
+select public.creer_invitation('benevole', null, 7) as perso_loto \gset
+select is(
+  (select expire_le::date from public.invitations where token_hash = public.hacher_token(:'perso_loto')), (now() + interval '7 days')::date,
+  'un lien individuel garde sa durée de 7 jours'
 );
 select public.creer_invitation('benevole', 'Martine', 7) as perso \gset
 select is(
