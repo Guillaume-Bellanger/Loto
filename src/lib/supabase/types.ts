@@ -133,14 +133,14 @@ isOneToOne: false
                   ]
                 },"invitations": {
                   Row: {
-                    "cree_le": string,"cree_par": string | null,"expire_le": string,"id": string,"note": string | null,"role": Database["public"]['Enums']["role_membre"],"token_hash": string,"utilisee_le": string | null,"utilisee_par": string | null
+                    "cree_le": string,"cree_par": string | null,"expire_le": string,"id": string,"nb_inscrits": number,"note": string | null,"reutilisable": boolean,"role": Database["public"]['Enums']["role_membre"],"token_hash": string,"token_lien": string | null,"utilisee_le": string | null,"utilisee_par": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "cree_le"?: string,"cree_par"?: string | null,"expire_le"?: string,"id"?: string,"note"?: string | null,"role"?: Database["public"]['Enums']["role_membre"],"token_hash": string,"utilisee_le"?: string | null,"utilisee_par"?: string | null
+                    "cree_le"?: string,"cree_par"?: string | null,"expire_le"?: string,"id"?: string,"nb_inscrits"?: number,"note"?: string | null,"reutilisable"?: boolean,"role"?: Database["public"]['Enums']["role_membre"],"token_hash": string,"token_lien"?: string | null,"utilisee_le"?: string | null,"utilisee_par"?: string | null
                   }
                   Update: {
-                    "cree_le"?: string,"cree_par"?: string | null,"expire_le"?: string,"id"?: string,"note"?: string | null,"role"?: Database["public"]['Enums']["role_membre"],"token_hash"?: string,"utilisee_le"?: string | null,"utilisee_par"?: string | null
+                    "cree_le"?: string,"cree_par"?: string | null,"expire_le"?: string,"id"?: string,"nb_inscrits"?: number,"note"?: string | null,"reutilisable"?: boolean,"role"?: Database["public"]['Enums']["role_membre"],"token_hash"?: string,"token_lien"?: string | null,"utilisee_le"?: string | null,"utilisee_par"?: string | null
                   }
                   Relationships: [
                     {
@@ -361,14 +361,14 @@ isOneToOne: false
                   ]
                 },"profils": {
                   Row: {
-                    "actif": boolean,"cree_le": string,"id": string,"nom": string,"role": Database["public"]['Enums']["role_membre"]
+                    "a_ete_bureau": boolean,"actif": boolean,"cree_le": string,"id": string,"mail_verifie_le": string | null,"nom": string,"role": Database["public"]['Enums']["role_membre"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "actif"?: boolean,"cree_le"?: string,"id": string,"nom": string,"role"?: Database["public"]['Enums']["role_membre"]
+                    "a_ete_bureau"?: boolean,"actif"?: boolean,"cree_le"?: string,"id": string,"mail_verifie_le"?: string | null,"nom": string,"role"?: Database["public"]['Enums']["role_membre"]
                   }
                   Update: {
-                    "actif"?: boolean,"cree_le"?: string,"id"?: string,"nom"?: string,"role"?: Database["public"]['Enums']["role_membre"]
+                    "a_ete_bureau"?: boolean,"actif"?: boolean,"cree_le"?: string,"id"?: string,"mail_verifie_le"?: string | null,"nom"?: string,"role"?: Database["public"]['Enums']["role_membre"]
                   }
                   Relationships: [
                     
@@ -548,10 +548,15 @@ isOneToOne: false
 { Args: { "p_code": string }; Returns: Json
                            },
 "creer_invitation":
-{ Args: { "p_jours"?: number,"p_note"?: string,"p_role"?: Database["public"]['Enums']["role_membre"] }; Returns: string
+{ Args: { "p_jours"?: number,"p_note"?: string,"p_reutilisable"?: boolean,"p_role"?: Database["public"]['Enums']["role_membre"] }; Returns: string
                            },
 "creer_invitation_initiale":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"emails_membres":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "email": string,"id": string
+            }[]
                            },
 "enregistrer_reservation":
 { Args: { "p_email": string,"p_id": string,"p_lignes": Json,"p_mode": Database["public"]['Enums']["mode_paiement"],"p_nom": string,"p_notes": string,"p_paye": boolean,"p_telephone": string }; Returns: string
@@ -568,6 +573,9 @@ isOneToOne: false
 "evenement_courant":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"fermer_sessions":
+{ Args: { "p_user_id": string }; Returns: undefined
+                           },
 "hacher_token":
 { Args: { "p_token": string }; Returns: string
                            },
@@ -581,6 +589,9 @@ isOneToOne: false
                            },
 "marquer_imprimees":
 { Args: { "p_ids": (string)[] }; Returns: number
+                           },
+"marquer_mail_verifie":
+{ Args: { "p_session_id": string,"p_user_id": string }; Returns: boolean
                            },
 "mouvement_stock":
 { Args: { "p_motif": Database["public"]['Enums']["motif_stock"],"p_produit_id": string,"p_quantite": number }; Returns: number
@@ -599,6 +610,9 @@ isOneToOne: false
                            },
 "role_courant":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["role_membre"]
+                           },
+"session_ouverte":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "suffixe_aleatoire":
 { Args: Record<PropertyKey, never>; Returns: string

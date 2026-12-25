@@ -17,7 +17,8 @@ begin
   insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
   values (v_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', p_email, now(), '{}', '{}', now(), now());
   if p_role is not null then
-    insert into public.profils (id, nom, role) values (v_id, p_nom, p_role);
+    -- Membre de test : adresse considérée comme prouvée (connexion par code).
+    insert into public.profils (id, nom, role, mail_verifie_le) values (v_id, p_nom, p_role, now());
   end if;
   return v_id;
 end;

@@ -28,7 +28,10 @@ export function FormulaireInvitation({ token }: { token: string }) {
         defaultValue={etat.email}
         className="champ"
       />
-      <p className="text-doux">Vous recevrez un code à 6 chiffres sur cette adresse pour vous connecter.</p>
+      <p className="text-doux">
+        Vérifiez-la bien : elle vous servira à vous reconnecter plus tard, par exemple sur un autre téléphone (code à 6 chiffres
+        reçu par mail).
+      </p>
       <button type="submit" className="bouton" disabled={enCours}>
         {enCours ? "Création…" : "Rejoindre l'équipe"}
       </button>
