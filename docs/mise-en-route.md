@@ -45,6 +45,14 @@ Bureau : **Membres**, section « Inviter ».
 
 - Ajouter : `npm run demo:ajouter` (base locale) ou, en ligne, coller `supabase/demo/ajouter.sql` dans l'éditeur SQL de Supabase.
 - Supprimer : `npm run demo:supprimer`, ou `supabase/demo/supprimer.sql`. Seules les données marquées « démo » sont effacées.
+
+## Remise à zéro (après la recette)
+
+Pour repartir d'une base vide avant les vraies données : lance `supabase/maintenance/remise-a-zero.sql` dans **SQL Editor**. C'est irréversible.
+- Supprimés : tous les événements (démo et essais) avec leurs lots, enveloppes, parties, ventes, produits, stock, menus et réservations ; tous les donateurs ; les formules de cartons.
+- Gardés : les membres et leurs invitations, les catégories et mots-clés de la tombola, les réglages généraux.
+- Les photos se vident à part : **Storage**, dossier `photos`, tout sélectionner puis supprimer.
+- Ensuite : **Réglages**, « Créer un nouvel événement », puis le stock de cartons, les formules, les produits et les menus.
 - Pour viser une autre base : `DATABASE_URL=... npm run demo:ajouter`.
 
 ## Le jour J (tombola)
