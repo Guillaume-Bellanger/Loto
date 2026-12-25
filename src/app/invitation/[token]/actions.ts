@@ -30,7 +30,7 @@ export async function accepterInvitation(
     return { ...saisie, erreur: "Ce lien d'invitation n'est plus valable. Demandez-en un nouveau au bureau." };
   }
 
-  // Compte existant ou nouveau compte (mail considéré comme confirmé : la connexion se fera par code).
+  // Compte existant ou nouveau compte (mail considéré comme confirmé : les connexions suivantes se feront par code).
   let userId: string | null = null;
   let compteCree = false;
   const { data: existant } = await admin.rpc("id_utilisateur_par_email", { p_email: email });
@@ -56,7 +56,18 @@ export async function accepterInvitation(
   }
 
   const supabase = await creerClientServeur();
-  await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
 
+  // Compte tout juste créé par ce lien : la personne est connectée tout de suite, sans attendre de code.
+  // Un compte qui existait déjà doit prouver qu'il possède l'adresse : il reçoit un code par mail.
+  if (compteCree) {
+    const { data: lien } = await admin.auth.admin.generateLink({ type: "magiclink", email });
+    const jeton = lien?.properties?.hashed_token;
+    if (jeton) {
+      const { error } = await supabase.auth.verifyOtp({ type: "email", token_hash: jeton });
+      if (!error) redirect("/?bienvenue=1");
+    }
+  }
+
+  await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
   redirect(`/connexion?email=${encodeURIComponent(email)}`);
 }

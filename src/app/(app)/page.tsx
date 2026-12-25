@@ -21,12 +21,19 @@ const ENTREES: Entree[] = [
 
 export default async function Accueil({ searchParams }: PageProps<"/">) {
   const membre = await exigerMembre();
-  const { raison } = await searchParams;
+  const { raison, bienvenue } = await searchParams;
   const entrees = ENTREES.filter((e) => !e.bureau || membre.role === "bureau");
 
   return (
     <>
       <h1 className="text-2xl font-bold text-encre">Bonjour {membre.nom}</h1>
+      {bienvenue && (
+        <p role="status" className="rounded-bouton bg-ok-fond p-3 text-ok">
+          <strong>Bienvenue dans l&apos;équipe !</strong> Pour retrouver l&apos;appli facilement, ajoutez-la à l&apos;écran
+          d&apos;accueil de votre téléphone (sur iPhone : Partager, puis « Sur l&apos;écran d&apos;accueil » ; sur Android : menu ⋮, puis
+          « Ajouter à l&apos;écran d&apos;accueil »). Restez connecté : vous n&apos;aurez pas de code à saisir sur ce téléphone.
+        </p>
+      )}
       {raison === "bureau" && (
         <p role="alert" className="rounded-bouton bg-alerte-fond p-3 font-bold text-alerte">
           Cette page est réservée au bureau.
