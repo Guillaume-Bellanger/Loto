@@ -1,5 +1,5 @@
 begin;
-select plan(27);
+select plan(29);
 
 select tests.creer_membre('bureau8@test.fr', 'bureau', 'Alice') as bureau_id \gset
 select tests.creer_membre('benevole8@test.fr', 'benevole', 'Bruno') as benevole_id \gset
@@ -64,12 +64,22 @@ select tests.se_connecter(:'u1');
 select throws_ok(format('select public.marquer_mail_verifie(%L, null)', :'u1'), '42501', null, 'un membre ne se déclare pas lui-même « adresse prouvée »');
 select throws_ok(format('select public.fermer_sessions(%L)', :'u1'), '42501', null, 'un membre ne ferme pas les sessions d''un compte');
 select tests.se_deconnecter();
+update auth.users set encrypted_password = 'mot-de-passe-du-pirate', email_change = 'pirate@test.fr' where id = :'u1';
 select gen_random_uuid() as s_pirate \gset
 select gen_random_uuid() as s_vrai \gset
 insert into auth.sessions (id, user_id, created_at, updated_at) values (:'s_pirate', :'u1', now(), now()), (:'s_vrai', :'u1', now(), now());
 select is(public.marquer_mail_verifie(:'u1', :'s_vrai'), true, 'la première connexion par code prouve l''adresse');
 select results_eq(format('select id from auth.sessions where user_id = %L', :'u1'), format('values (%L::uuid)', :'s_vrai'), 'et ferme les autres sessions du compte');
+select results_eq(
+  format('select encrypted_password is null, email_change from auth.users where id = %L', :'u1'),
+  $$ values (true, ''::varchar) $$,
+  'et efface le mot de passe et le changement d''adresse ajoutés sans code'
+);
 select is(public.marquer_mail_verifie(:'u1', :'s_vrai'), false, 'les connexions suivantes ne changent rien');
+select set_config('request.jwt.claims', json_build_object('sub', :'u1', 'role', 'authenticated', 'session_id', :'s_vrai', 'amr', json_build_array(json_build_object('method', 'password')))::text, true);
+set local role authenticated;
+select is(public.est_membre(), false, 'une session ouverte par mot de passe ne donne pas accès');
+select tests.se_deconnecter();
 
 select tests.se_connecter(:'bureau_id');
 update public.profils set role = 'bureau' where id = :'u1';

@@ -163,6 +163,28 @@ create trigger profils_marqueurs
   before insert or update on public.profils
   for each row execute function public.profils_marqueurs();
 
+-- Retire tout ce qu'une personne connectée sans code a pu ajouter au compte avec la clé publique :
+-- sessions (sauf celle gardée), mot de passe (l'application n'en utilise jamais), facteurs MFA,
+-- changement d'adresse ou de téléphone en attente, identités liées autres que le mail.
+create function public._revoquer_acces(p_user_id uuid, p_session_gardee uuid)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  delete from auth.sessions where user_id = p_user_id and id is distinct from p_session_gardee;
+  delete from auth.mfa_factors where user_id = p_user_id;
+  delete from auth.identities where user_id = p_user_id and provider <> 'email';
+  update auth.users
+     set encrypted_password = null,
+         email_change = '', email_change_token_new = '', email_change_token_current = '',
+         email_change_confirm_status = 0, email_change_sent_at = null,
+         phone_change = ''
+   where id = p_user_id;
+$$;
+
+revoke execute on function public._revoquer_acces(uuid, uuid) from public, anon, authenticated;
+
 -- Appelée par le serveur (service_role seulement) juste après une connexion avec le code reçu par mail.
 -- La première fois, en une seule transaction : l'adresse est notée comme prouvée et toutes les
 -- autres sessions du compte sont fermées (celles ouvertes sans code, peut-être par quelqu'un d'autre).
@@ -177,7 +199,7 @@ begin
   if not found then
     return false;
   end if;
-  delete from auth.sessions where user_id = p_user_id and id is distinct from p_session_id;
+  perform public._revoquer_acces(p_user_id, p_session_id);
   return true;
 end;
 $$;
@@ -192,7 +214,7 @@ language sql
 security definer
 set search_path = ''
 as $$
-  delete from auth.sessions where user_id = p_user_id
+  select public._revoquer_acces(p_user_id, null)
 $$;
 
 revoke execute on function public.fermer_sessions(uuid) from public, anon, authenticated;
@@ -208,6 +230,8 @@ security definer
 set search_path = ''
 as $$
   select case
+    -- L'application ne se connecte que par code mail : une session ouverte par mot de passe est refusée.
+    when coalesce(auth.jwt() -> 'amr', '[]'::jsonb) @> '[{"method": "password"}]'::jsonb then false
     when auth.jwt() ->> 'session_id' is null then true -- jetons sans session : tests et service
     else exists (select 1 from auth.sessions s where s.id = (auth.jwt() ->> 'session_id')::uuid)
   end
