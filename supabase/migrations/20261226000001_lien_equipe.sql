@@ -163,22 +163,27 @@ create trigger profils_marqueurs
   before insert or update on public.profils
   for each row execute function public.profils_marqueurs();
 
--- Appelée juste après une connexion par code. Renvoie vrai la première fois :
--- l'application ferme alors les autres sessions du compte.
-create function public.marquer_mail_verifie()
+-- Appelée par le serveur (service_role seulement) juste après une connexion avec le code reçu par mail.
+-- La première fois, en une seule transaction : l'adresse est notée comme prouvée et toutes les
+-- autres sessions du compte sont fermées (celles ouvertes sans code, peut-être par quelqu'un d'autre).
+create function public.marquer_mail_verifie(p_user_id uuid, p_session_id uuid)
 returns boolean
 language plpgsql
 security definer
 set search_path = ''
 as $$
 begin
-  update public.profils set mail_verifie_le = now() where id = auth.uid() and mail_verifie_le is null;
-  return found;
+  update public.profils set mail_verifie_le = now() where id = p_user_id and mail_verifie_le is null;
+  if not found then
+    return false;
+  end if;
+  delete from auth.sessions where user_id = p_user_id and id is distinct from p_session_id;
+  return true;
 end;
 $$;
 
-revoke execute on function public.marquer_mail_verifie() from public, anon;
-grant execute on function public.marquer_mail_verifie() to authenticated;
+revoke execute on function public.marquer_mail_verifie(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.marquer_mail_verifie(uuid, uuid) to service_role;
 
 -- Ferme toutes les sessions d'un compte (après une correction de son adresse).
 create function public.fermer_sessions(p_user_id uuid)

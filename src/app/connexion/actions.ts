@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { creerClientAdmin } from "@/lib/supabase/admin";
 import { creerClientServeur } from "@/lib/supabase/server";
 import { emailValide, nettoyerCodeOtp, normaliserEmail } from "@/lib/otp";
 
@@ -47,15 +48,27 @@ export async function verifierCode(etat: EtatConnexion, formulaire: FormData): P
   }
 
   const supabase = await creerClientServeur();
-  const { error } = await supabase.auth.verifyOtp({ email: etat.email, token: code, type: "email" });
-  if (error) {
+  const { data: connexion, error } = await supabase.auth.verifyOtp({ email: etat.email, token: code, type: "email" });
+  if (error || !connexion.user) {
     return { ...etat, info: undefined, erreur: "Code incorrect ou expiré. Vérifiez le dernier mail reçu." };
   }
 
-  // Première connexion par code : l'adresse est prouvée. Les sessions ouvertes avant
-  // (inscription sans code, peut-être par quelqu'un d'autre) sont fermées.
-  const { data: premiere } = await supabase.rpc("marquer_mail_verifie");
-  if (premiere) await supabase.auth.signOut({ scope: "others" });
+  // Connexion avec le code reçu par mail : l'adresse est prouvée. La première fois, les autres sessions
+  // (inscription sans code, peut-être par quelqu'un d'autre) sont fermées. Fait par le serveur seul.
+  const { data: claims } = await supabase.auth.getClaims();
+  const sessionId = claims?.claims?.session_id;
+  const erreurMarque =
+    typeof sessionId !== "string" ||
+    (
+      await creerClientAdmin().rpc("marquer_mail_verifie", {
+        p_user_id: connexion.user.id,
+        p_session_id: sessionId,
+      })
+    ).error;
+  if (erreurMarque) {
+    await supabase.auth.signOut({ scope: "local" });
+    return { ...etat, info: undefined, erreur: "La connexion n'a pas pu aboutir. Réessayez dans un instant." };
+  }
 
   redirect("/");
 }

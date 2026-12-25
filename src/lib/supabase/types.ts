@@ -591,7 +591,7 @@ isOneToOne: false
 { Args: { "p_ids": (string)[] }; Returns: number
                            },
 "marquer_mail_verifie":
-{ Args: Record<PropertyKey, never>; Returns: boolean
+{ Args: { "p_session_id": string,"p_user_id": string }; Returns: boolean
                            },
 "mouvement_stock":
 { Args: { "p_motif": Database["public"]['Enums']["motif_stock"],"p_produit_id": string,"p_quantite": number }; Returns: number
@@ -610,6 +610,9 @@ isOneToOne: false
                            },
 "role_courant":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["role_membre"]
+                           },
+"session_ouverte":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "suffixe_aleatoire":
 { Args: Record<PropertyKey, never>; Returns: string

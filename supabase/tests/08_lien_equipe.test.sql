@@ -1,5 +1,5 @@
 begin;
-select plan(25);
+select plan(27);
 
 select tests.creer_membre('bureau8@test.fr', 'bureau', 'Alice') as bureau_id \gset
 select tests.creer_membre('benevole8@test.fr', 'benevole', 'Bruno') as benevole_id \gset
@@ -61,10 +61,15 @@ select tests.se_deconnecter();
 select is((select mail_verifie_le from public.profils where id = :'u1'), null, 'le bureau ne marque pas lui-même une adresse comme prouvée');
 
 select tests.se_connecter(:'u1');
-select is(public.marquer_mail_verifie(), true, 'la première connexion par code prouve l''adresse');
-select is(public.marquer_mail_verifie(), false, 'les connexions suivantes ne changent rien');
+select throws_ok(format('select public.marquer_mail_verifie(%L, null)', :'u1'), '42501', null, 'un membre ne se déclare pas lui-même « adresse prouvée »');
 select throws_ok(format('select public.fermer_sessions(%L)', :'u1'), '42501', null, 'un membre ne ferme pas les sessions d''un compte');
 select tests.se_deconnecter();
+select gen_random_uuid() as s_pirate \gset
+select gen_random_uuid() as s_vrai \gset
+insert into auth.sessions (id, user_id, created_at, updated_at) values (:'s_pirate', :'u1', now(), now()), (:'s_vrai', :'u1', now(), now());
+select is(public.marquer_mail_verifie(:'u1', :'s_vrai'), true, 'la première connexion par code prouve l''adresse');
+select results_eq(format('select id from auth.sessions where user_id = %L', :'u1'), format('values (%L::uuid)', :'s_vrai'), 'et ferme les autres sessions du compte');
+select is(public.marquer_mail_verifie(:'u1', :'s_vrai'), false, 'les connexions suivantes ne changent rien');
 
 select tests.se_connecter(:'bureau_id');
 update public.profils set role = 'bureau' where id = :'u1';

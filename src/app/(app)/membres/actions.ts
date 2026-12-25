@@ -83,9 +83,15 @@ export async function corrigerEmail(id: string, saisie: string): Promise<{ erreu
   const admin = creerClientAdmin();
   const { data: existant } = await admin.rpc("id_utilisateur_par_email", { p_email: email });
   if (existant && existant !== id) return { erreur: "Cette adresse est déjà utilisée par un autre compte." };
+  // Sessions fermées avant le changement (on s'arrête si c'est impossible), puis de nouveau après.
+  const avant = await admin.rpc("fermer_sessions", { p_user_id: id });
+  if (avant.error) return { erreur: "Correction impossible. Réessayez." };
   const { error } = await admin.auth.admin.updateUserById(id, { email, email_confirm: true });
   if (error) return { erreur: "Correction impossible. Réessayez." };
-  await admin.rpc("fermer_sessions", { p_user_id: id });
+  const apres = await admin.rpc("fermer_sessions", { p_user_id: id });
+  if (apres.error) {
+    return { erreur: "Adresse corrigée, mais la déconnexion de la personne a échoué. Cliquez de nouveau sur Enregistrer." };
+  }
   revalidatePath("/membres");
   return { ok: "Adresse corrigée. La personne se reconnecte avec le code reçu à cette adresse." };
 }
